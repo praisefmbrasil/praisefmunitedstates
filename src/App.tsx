@@ -442,6 +442,27 @@ const HomeBBC = ({
               )}
               {isPlaying ? 'Pause' : 'Play'}
             </button>
+
+            <div className="mt-5 flex flex-col items-center md:items-start gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                Also available on
+              </p>
+              <a
+                href="https://www.radioguide.fm/internet-radio-usa-illinois/praise-fm-united-states"
+                title="Praise FM United States | Radioguide.fm"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex rounded-md transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+              >
+                <img
+                  src="https://www.radioguide.fm/media/public/img/badge/listen-on-radioguide.svg"
+                  width={180}
+                  height={54}
+                  alt="Listen to Praise FM on Radioguide.fm"
+                  className="block max-w-full h-auto"
+                />
+              </a>
+            </div>
           </div>
         </div>
 
