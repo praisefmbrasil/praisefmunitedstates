@@ -40,6 +40,7 @@ import TermsOfUsePage from './pages/TermsOfUsePage'
 import CookiesPolicyPage from './pages/CookiesPolicyPage'
 import SportsIndex from './pages/SportsIndex'
 import SportsLeaguePage from './pages/SportsLeaguePage'
+import NewsPage from './pages/NewsPage'
 
 import { SCHEDULES } from './constants'
 import { Program } from './types'
@@ -260,6 +261,11 @@ const SEO_PAGES: Record<string, SEOPage> = {
     title: 'Radio Hosts & Presenters | Praise FM USA',
     description:
       'Meet the hosts and presenters behind Praise FM USA radio programs.',
+  },
+  '/news': {
+    title: 'Praise FM News | Praise FM USA',
+    description:
+      'Explore Praise FM News while listening to Praise FM USA live.',
   },
   '/sports': {
     title: 'Sports Updates & Scores | Praise FM USA',
@@ -1140,6 +1146,8 @@ const AppContent: React.FC = () => {
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfUsePage />} />
             <Route path="/cookies" element={<CookiesPolicyPage />} />
+
+            <Route path="/news" element={<NewsPage />} />
 
             <Route path="/sports" element={<SportsIndex />} />
             <Route
