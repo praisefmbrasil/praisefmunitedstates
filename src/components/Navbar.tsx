@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react'
 import {
   Home,
@@ -7,8 +6,8 @@ import {
   Menu,
   Calendar,
   X,
-  Ticket,
-  Trophy
+  Trophy,
+  Newspaper
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -26,6 +25,7 @@ const navItems = [
   { id: 'home', label: 'Home', icon: Home, path: '/' },
   { id: 'music', label: 'Music', icon: Music, path: '/music' },
   { id: 'sports', label: 'Sports', icon: Trophy, path: '/sports' },
+  { id: 'news', label: 'News', icon: Newspaper, path: '/news' },
   { id: 'schedule', label: 'Schedule', icon: Calendar, path: '/schedule' },
   { id: 'sermons', label: 'Sermons', icon: Radio, path: '/sermons' }
 ]
@@ -64,7 +64,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
             </div>
 
             <nav
-              className="hidden md:flex items-center space-x-6 h-full"
+              className="hidden lg:flex items-center space-x-6 h-full"
               aria-label="Main navigation"
             >
               {navItems.map((item) => {
@@ -101,7 +101,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
           <div className="flex items-center">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 md:hidden text-white"
+              className="p-2 lg:hidden text-white"
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
@@ -123,7 +123,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
       {isMobileMenuOpen && (
         <div
           id="mobile-navigation"
-          className="fixed inset-0 top-16 z-40 md:hidden p-6 overflow-y-auto bg-black/70 backdrop-blur-xl"
+          className="fixed inset-0 top-16 z-40 lg:hidden p-6 overflow-y-auto bg-black/70 backdrop-blur-xl"
         >
           <nav
             className="flex flex-col space-y-4"
