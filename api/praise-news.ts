@@ -1,9 +1,9 @@
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store')
 
-  // Private preview only.
-  if (process.env.VERCEL_ENV !== 'preview') {
-    return res.status(403).json({ error: 'Preview only' })
+  // Preview and production.
+  if (!['preview', 'production'].includes(process.env.VERCEL_ENV)) {
+    return res.status(403).json({ error: 'Environment not allowed' })
   }
 
   const action = req.query.action || 'list'
