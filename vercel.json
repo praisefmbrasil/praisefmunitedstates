@@ -1,8 +1,15 @@
-
 {
   "rewrites": [
     {
-      "source": "/((?!api(?:/|$)|shows/|assets/|@vite/|@react-refresh|@id/|@fs/|src/|node_modules/|.*\\.).*)",
+      "source": "/praise-news-api",
+      "destination": "https://praisefmnews.vercel.app/api/news"
+    },
+    {
+      "source": "/praise-news-api/:path*",
+      "destination": "https://praisefmnews.vercel.app/api/news/:path*"
+    },
+    {
+      "source": "/((?!api(?:/|$)|praise-news-api(?:/|$)|shows/|assets/|@vite/|@react-refresh|@id/|@fs/|src/|node_modules/|.*\\.).*)",
       "destination": "/index.html"
     }
   ]

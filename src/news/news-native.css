@@ -1,0 +1,31 @@
+/* Only the news section uses this palette and font stack. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+.praise-news-native {
+  color-scheme: light;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  scroll-margin-top: 64px;
+}
+.praise-news-native .font-display { font-family: 'Playfair Display', Georgia, serif; }
+.praise-news-native .font-mono-tabular { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.praise-news-native ::selection { background: #c8102e26; color: #1b2038; }
+
+/* Fix native news headline colors */
+.praise-news-native h1,
+.praise-news-native h2,
+.praise-news-native h3,
+.praise-news-native h4 {
+  color: #1b2038 !important;
+}
+
+.praise-news-native .font-display {
+  color: #1b2038;
+}
+
+
+/* Native News - headline contrast */
+.praise-news-native .font-display,
+.praise-news-native .font-display * {
+  color: #1B2038 !important;
+  -webkit-text-fill-color: #1B2038 !important;
+}
+
