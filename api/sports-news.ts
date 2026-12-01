@@ -14,7 +14,7 @@ type VercelResponse = {
 const FEEDS = [
   { league: 'NFL', url: 'https://www.nytimes.com/athletic/rss/nfl/' },
   { league: 'NBA', url: 'https://www.nytimes.com/athletic/rss/nba/' },
-  { league: 'MLB', url: 'https://www.nytimes.com/athletic/rss/mlb/' }
+  { league: 'NHL', url: 'https://www.nytimes.com/athletic/rss/nhl/' }
 ]
 
 function clean(value: string) {

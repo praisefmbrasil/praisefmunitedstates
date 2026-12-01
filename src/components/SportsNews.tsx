@@ -11,7 +11,7 @@ type Story = {
 }
 
 type SportsNewsProps = {
-  league?: 'NBA' | 'NFL' | 'MLB'
+  league?: 'NBA' | 'NFL' | 'NHL'
 }
 
 export default function SportsNews({ league }: SportsNewsProps) {

@@ -3,9 +3,9 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 const SITE = 'https://praisefmradio.vercel.app'
 const page = {
   path: 'sports',
-  title: 'Praise FM Sports - NFL, NBA & MLB Scores and News',
+  title: 'Praise FM Sports - NFL, NBA & NHL Scores and News',
   description:
-    'Follow NFL, NBA and MLB scores, results and news with Praise FM Sports. Daily sports updates from the Praise FM Global Worship Network.',
+    'Follow NFL, NBA and NHL scores, results and news with Praise FM Sports. Daily sports updates from the Praise FM Global Worship Network.',
   image: `${SITE}/og-sports.jpg`, // ajuste para o nome real do arquivo
 }
 

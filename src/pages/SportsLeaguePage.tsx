@@ -14,10 +14,10 @@ const leagues = {
     title: 'National Basketball Association',
     emoji: '🏀',
   },
-  mlb: {
-    name: 'MLB',
-    title: 'Major League Baseball',
-    emoji: '⚾',
+  nhl: {
+    name: 'NHL',
+    title: 'National Hockey League',
+    emoji: '🏒',
   },
 } as const
 
