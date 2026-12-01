@@ -1,0 +1,25 @@
+PRAISE FM USA — NEWS NATIVO 3.1
+
+Instalar no projeto DA RÁDIO (praisefmradio), não no praisefmnews.
+Extrair este ZIP na raiz do projeto mantendo as pastas src e public.
+Sobrescrever apenas src/pages/NewsPage.tsx (antigo iframe).
+Os componentes do portal ficam isolados em src/news.
+O App.tsx e Navbar.tsx anteriores precisam ter a rota /news e item News.
+Não substituir App.tsx, Navbar.tsx ou LivePlayerBar.tsx se já atualizados.
+
+TESTE PRIVADO
+1. npm run build
+2. npx vite --config vite.news-test.config.ts --host 0.0.0.0
+3. Abra a porta indicada pelo Vite com visibilidade Private.
+4. Inicie o player, clique News, mude editoria, pesquise e volte a Home.
+O proxy local chama a API do projeto de notícias existente, sem CORS.
+O arquivo pressupõe que o arquivo original é vite.config.ts (ou .js).
+Se necessário, envie a configuração atual do Vite.
+A API upstream precisa estar acessível. Não usa SerpApi ou Gemini.
+
+PRODUÇÃO
+Não publique ainda. A configuração local não altera vercel.json.
+A integração definitiva requer autorização de redistribuição e regras de
+rewrite /praise-news-api no vercel.json DA RÁDIO, antes do fallback SPA.
+O portal original continua independente e não foi alterado.
+Notícias salvas e buscas recentes são armazenadas por domínio.
