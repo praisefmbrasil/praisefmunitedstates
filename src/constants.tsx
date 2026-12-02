@@ -30,6 +30,8 @@ const IMAGES = {
   ROCK_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/praise-fm-rock-mix_fstjt3.webp',
   CLASSICS_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791177197/praise-fm-classics-mix_s6iy8j.webp',
   NON_STOP: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
+  // Temporary cover: replace with the final Workout Cloudinary URL.
+  WORKOUT: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
   SPORTS_HIGHLIGHTS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1794110192/praise-fm-sports_bpddb7.webp',
 }
 
@@ -44,13 +46,13 @@ const weekday: Program[] = [
     image: IMAGES.DANIEL_BROOKS
   },
   {
-    id: 'worship-morning',
-    title: 'Worship',
-    host: 'Praise FM',
+    id: 'praise-fm-workout-morning',
+    title: 'Praise FM Workout',
+    host: '',
     startTime: '06:00',
     endTime: '07:00',
-    description: 'start your day with worship.',
-    image: IMAGES.WORSHIP
+    description: 'Fuel your faith and power your workout with nonstop high-energy Christian music.',
+    image: IMAGES.WORKOUT
   },
   {
     id: 'Morning Show',
@@ -98,31 +100,31 @@ const weekday: Program[] = [
     image: IMAGES.KENNY_AJ
   },
   {
-    id: 'future-artists',
-    title: 'Future Artists',
-    host: 'Sarah Jordan',
-    startTime: '17:00',
-    endTime: '18:00',
-    description: 'Discover the future sound of Christian music.',
-    image: IMAGES.SARAH_JORDAN
-  },
-  {
-    id: 'sports-highlights-evening',
-    title: 'Praise FM Sports Highlights',
-    host: 'Praise FM',
-    startTime: '18:00',
-    endTime: '19:00',
-    description: 'The top sports stories and highlights from last night.',
-    image: IMAGES.SPORTS_HIGHLIGHTS
-  },
-  {
     id: 'carpool',
     title: 'Praise FM Carpool',
     host: 'Rachael Harris',
-    startTime: '19:00',
-    endTime: '20:00',
+    startTime: '17:00',
+    endTime: '18:00',
     description: 'Your company on the way home.',
     image: IMAGES.RACHAEL_HARRIS
+  },
+  {
+    id: 'praise-fm-workout-evening',
+    title: 'Praise FM Workout',
+    host: '',
+    startTime: '18:00',
+    endTime: '19:00',
+    description: 'Fuel your faith and power your workout with nonstop high-energy Christian music.',
+    image: IMAGES.WORKOUT
+  },
+  {
+    id: 'future-artists',
+    title: 'Future Artists',
+    host: 'Sarah Jordan',
+    startTime: '19:00',
+    endTime: '20:00',
+    description: 'Discover the future sound of Christian music.',
+    image: IMAGES.SARAH_JORDAN
   },
   {
     id: 'praise-fm-rock',
@@ -413,9 +415,9 @@ const sunday: Program[] = [
 
 export const SCHEDULES: Record<number, Program[]> = {
   0: sunday,    // Domingo (Sports Highlights 13h, Midday Grace 14h, Country 16h, Non Stop 17h, Classics Mix 21h, Chill Mix 22h)
-  1: weekday,   // Segunda (Sports Highlights 13h e 18h, Midday Grace 14h, Carpool 19h)
+  1: weekday,   // Segunda (Workout 06h e 18h, Sports Highlights 13h, Carpool 17h, Future Artists 19h)
   2: weekday,   // Terça
-  3: wednesday, // Quarta (Sports Highlights 13h e 18h, Golden Hymns 21h)
+  3: wednesday, // Quarta (Workout 06h e 18h, Sports Highlights 13h, Golden Hymns 21h)
   4: weekday,   // Quinta
   5: weekday,   // Sexta
   6: saturday   // Sábado (Sports Highlights 13h, Midday Grace 14h, Country 18h, Rock Mix 19h, Classics Mix 20h, Non Stop 21h, Chill Mix 22h)
