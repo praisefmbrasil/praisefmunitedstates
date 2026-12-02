@@ -45,7 +45,7 @@ const weekday: Program[] = [
     image: IMAGES.DANIEL_BROOKS
   },
   {
-    id: 'praise-fm-workout-morning',
+    id: 'praise-fm-workout',
     title: 'Praise FM Workout',
     host: '',
     startTime: '06:00',
@@ -108,7 +108,7 @@ const weekday: Program[] = [
     image: IMAGES.RACHAEL_HARRIS
   },
   {
-    id: 'praise-fm-workout-evening',
+    id: 'praise-fm-workout',
     title: 'Praise FM Workout',
     host: '',
     startTime: '18:00',
