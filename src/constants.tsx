@@ -31,6 +31,8 @@ const IMAGES = {
   CLASSICS_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791177197/praise-fm-classics-mix_s6iy8j.webp',
   NON_STOP: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
   WORKOUT: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796175521/praise-fm-workout_lmctmc.webp',
+  ETHAN_MCRAE: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796184460/introducing_trsd36.webp',
+  BETTHA_LAINE: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796184491/dj-bettha_laine_pshbl1.webp',
   SPORTS_HIGHLIGHTS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1794110192/praise-fm-sports_bpddb7.webp',
 }
 
@@ -45,7 +47,7 @@ const weekday: Program[] = [
     image: IMAGES.DANIEL_BROOKS
   },
   {
-    id: 'praise-fm-workout',
+    id: 'praise-fm-workout-morning',
     title: 'Praise FM Workout',
     host: '',
     startTime: '06:00',
@@ -63,13 +65,13 @@ const weekday: Program[] = [
     image: IMAGES.STANCY_CAMPBELL
   },
   {
-    id: 'worship-midday',
-    title: 'Worship',
-    host: 'Praise FM',
+    id: 'introducing-weekday',
+    title: 'Introducing',
+    host: 'Ethan McRae',
     startTime: '12:00',
     endTime: '13:00',
-    description: 'A midday hour of worship.',
-    image: IMAGES.WORSHIP
+    description: 'Discover Christian EDM, fresh electronic beats, inspiring remixes and emerging artists.',
+    image: IMAGES.ETHAN_MCRAE
   },
   {
     id: 'sports-highlights',
@@ -108,7 +110,7 @@ const weekday: Program[] = [
     image: IMAGES.RACHAEL_HARRIS
   },
   {
-    id: 'praise-fm-workout',
+    id: 'praise-fm-workout-evening',
     title: 'Praise FM Workout',
     host: '',
     startTime: '18:00',
@@ -183,13 +185,13 @@ const saturday: Program[] = [
     image: IMAGES.INSOMNIA_CLUB_MIX
   },
   {
-    id: 'saturday-worship-morning',
-    title: 'Worship',
-    host: 'Praise FM',
+    id: 'saturday-praise-fm-workout',
+    title: 'Praise FM Workout',
+    host: '',
     startTime: '06:00',
     endTime: '07:00',
-    description: 'Start your Saturday with worship.',
-    image: IMAGES.WORSHIP
+    description: 'Fuel your faith and power your workout with nonstop high-energy Christian music.',
+    image: IMAGES.WORKOUT
   },
   {
     id: 'saturday-weekend-morning',
@@ -201,22 +203,22 @@ const saturday: Program[] = [
     image: IMAGES.NICK_CUSACK
   },
   {
-    id: 'saturday-worship-midday',
-    title: 'Worship',
-    host: 'Praise FM',
-    startTime: '12:00',
-    endTime: '13:00',
-    description: 'A midday hour of worship.',
-    image: IMAGES.WORSHIP
-  },
-  {
     id: 'saturday-sports-highlights',
     title: 'Praise FM Sports Highlights',
     host: 'Praise FM',
-    startTime: '13:00',
-    endTime: '14:00',
+    startTime: '12:00',
+    endTime: '13:00',
     description: 'The top sports stories and highlights from last night.',
     image: IMAGES.SPORTS_HIGHLIGHTS
+  },
+  {
+    id: 'saturday-introducing',
+    title: 'Introducing',
+    host: 'DJ Bettha Laine',
+    startTime: '13:00',
+    endTime: '14:00',
+    description: 'Discover Christian EDM, fresh electronic beats, inspiring remixes and emerging artists.',
+    image: IMAGES.BETTHA_LAINE
   },
   {
     id: 'saturday-midday-grace',
@@ -303,13 +305,13 @@ const sunday: Program[] = [
     image: IMAGES.INSOMNIA_CLUB_MIX
   },
   {
-    id: 'sunday-worship-morning',
-    title: 'Worship',
-    host: 'Praise FM',
+    id: 'sunday-praise-fm-workout',
+    title: 'Praise FM Workout',
+    host: '',
     startTime: '06:00',
     endTime: '07:00',
-    description: 'Start your Sunday with worship.',
-    image: IMAGES.WORSHIP
+    description: 'Fuel your faith and power your workout with nonstop high-energy Christian music.',
+    image: IMAGES.WORKOUT
   },
   {
     id: 'sunday-weekend-morning',
@@ -321,22 +323,22 @@ const sunday: Program[] = [
     image: IMAGES.NICK_CUSACK
   },
   {
-    id: 'sunday-worship-midday',
-    title: 'Worship',
-    host: 'Praise FM',
-    startTime: '12:00',
-    endTime: '13:00',
-    description: 'A midday hour of worship.',
-    image: IMAGES.WORSHIP
-  },
-  {
     id: 'sunday-sports-highlights',
     title: 'Praise FM Sports Highlights',
     host: 'Praise FM',
-    startTime: '13:00',
-    endTime: '14:00',
+    startTime: '12:00',
+    endTime: '13:00',
     description: 'The top sports stories and highlights from last night.',
     image: IMAGES.SPORTS_HIGHLIGHTS
+  },
+  {
+    id: 'sunday-introducing',
+    title: 'Introducing',
+    host: 'DJ Bettha Laine',
+    startTime: '13:00',
+    endTime: '14:00',
+    description: 'Discover Christian EDM, fresh electronic beats, inspiring remixes and emerging artists.',
+    image: IMAGES.BETTHA_LAINE
   },
   {
     id: 'sunday-midday-grace',
@@ -413,11 +415,11 @@ const sunday: Program[] = [
 ]
 
 export const SCHEDULES: Record<number, Program[]> = {
-  0: sunday,    // Domingo (Sports Highlights 13h, Midday Grace 14h, Country 16h, Non Stop 17h, Classics Mix 21h, Chill Mix 22h)
-  1: weekday,   // Segunda (Workout 06h e 18h, Sports Highlights 13h, Carpool 17h, Future Artists 19h)
+  0: sunday,    // Domingo: Workout 06h, Sports 12h, Introducing 13h, Worship 18h
+  1: weekday,   // Segunda: Workout 06h e 18h, Introducing 12h, Sports 13h, Carpool 17h
   2: weekday,   // Terça
-  3: wednesday, // Quarta (Workout 06h e 18h, Sports Highlights 13h, Golden Hymns 21h)
+  3: wednesday, // Quarta: grade da semana, com Golden Hymns 21h
   4: weekday,   // Quinta
   5: weekday,   // Sexta
-  6: saturday   // Sábado (Sports Highlights 13h, Midday Grace 14h, Country 18h, Rock Mix 19h, Classics Mix 20h, Non Stop 21h, Chill Mix 22h)
+  6: saturday   // Sábado: Workout 06h, Sports 12h, Introducing 13h
 }

@@ -216,6 +216,14 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 
+const getProgramSlug = (program: Program) => {
+  if (program.id === 'introducing-weekday') return 'introducing-ethan-mcrae'
+  if (program.id === 'saturday-introducing' || program.id === 'sunday-introducing') {
+    return 'introducing-dj-bettha-laine'
+  }
+  return slugify(program.title)
+}
+
 const getAllPrograms = (): Program[] =>
   Object.values(SCHEDULES).flat() as Program[]
 
@@ -224,7 +232,7 @@ const findProgramBySlug = (
   slot?: { startTime: string; endTime: string },
 ): Program | undefined => {
   const matches = getAllPrograms().filter(
-    (program) => slugify(program.title) === slug,
+    (program) => getProgramSlug(program) === slug || slugify(program.title) === slug,
   )
 
   if (slot) {
@@ -238,7 +246,7 @@ const findProgramBySlug = (
 
   const { day, total } = getChicagoDayAndTotalMinutes()
   const active = (SCHEDULES[day] || []).find((program: Program) => {
-    if (slugify(program.title) !== slug) return false
+    if (getProgramSlug(program) !== slug && slugify(program.title) !== slug) return false
     const [sh, sm] = program.startTime.split(':').map(Number)
     const [eh, em] = program.endTime.split(':').map(Number)
     const start = sh * 60 + sm
@@ -585,7 +593,7 @@ const LegacyProgramRedirect = () => {
     return <Navigate to="/schedule" replace />
   }
 
-  return <Navigate to={`/program/${slugify(program.title)}`} replace />
+  return <Navigate to={`/program/${getProgramSlug(program)}`} replace />
 }
 
 // Redireciona os endereços antigos para as novas páginas SERMONS.
@@ -940,7 +948,7 @@ const AppContent: React.FC = () => {
 
   const openProgramPage = (program: Program) => {
     setSelectedProgram(program)
-    navigate(`/program/${slugify(program.title)}`, {
+    navigate(`/program/${getProgramSlug(program)}`, {
       state: {
         programSlot: {
           startTime: program.startTime,
@@ -1024,7 +1032,7 @@ const AppContent: React.FC = () => {
     : undefined
 
   const pageProgram = programSlug
-    ? findProgramBySlug(programSlug)
+    ? findProgramBySlug(programSlug, location.state?.programSlot)
     : undefined
 
   const seo = pageProgram
