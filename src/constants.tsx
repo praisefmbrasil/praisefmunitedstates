@@ -30,8 +30,7 @@ const IMAGES = {
   ROCK_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/praise-fm-rock-mix_fstjt3.webp',
   CLASSICS_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791177197/praise-fm-classics-mix_s6iy8j.webp',
   NON_STOP: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
-  // Temporary cover: replace with the final Workout Cloudinary URL.
-  WORKOUT: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
+  WORKOUT: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796175521/praise-fm-workout_lmctmc.webp',
   SPORTS_HIGHLIGHTS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1794110192/praise-fm-sports_bpddb7.webp',
 }
 
