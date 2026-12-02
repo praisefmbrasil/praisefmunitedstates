@@ -221,10 +221,34 @@ const getAllPrograms = (): Program[] =>
 
 const findProgramBySlug = (
   slug: string,
-): Program | undefined =>
-  getAllPrograms().find(
+  slot?: { startTime: string; endTime: string },
+): Program | undefined => {
+  const matches = getAllPrograms().filter(
     (program) => slugify(program.title) === slug,
   )
+
+  if (slot) {
+    const selected = matches.find(
+      (program) =>
+        program.startTime === slot.startTime &&
+        program.endTime === slot.endTime,
+    )
+    if (selected) return selected
+  }
+
+  const { day, total } = getChicagoDayAndTotalMinutes()
+  const active = (SCHEDULES[day] || []).find((program: Program) => {
+    if (slugify(program.title) !== slug) return false
+    const [sh, sm] = program.startTime.split(':').map(Number)
+    const [eh, em] = program.endTime.split(':').map(Number)
+    const start = sh * 60 + sm
+    let end = eh * 60 + em
+    if (end === 0 || end <= start) end = 24 * 60
+    return total >= start && total < end
+  })
+
+  return active || matches[0]
+}
 
 const SEO_PAGES: Record<string, SEOPage> = {
   '/': {
@@ -508,9 +532,11 @@ const HomeBBC = ({
                 <h3 className="text-sm font-bold !text-white group-hover:!text-orange-400 leading-tight transition-colors truncate">
                   {program.title}
                 </h3>
-                <p className="text-xs !text-slate-300 mt-0.5 truncate">
-                  {program.host}
-                </p>
+                {program.host?.trim() && (
+                  <p className="text-xs !text-slate-300 mt-0.5 truncate">
+                    {program.host}
+                  </p>
+                )}
               </button>
             </div>
           ))}
@@ -541,7 +567,8 @@ interface ProgramRouteProps {
 
 const ProgramRoute = (props: ProgramRouteProps) => {
   const { slug = '' } = useParams()
-  const program = findProgramBySlug(slug)
+  const { state } = useLocation()
+  const program = findProgramBySlug(slug, state?.programSlot)
 
   if (!program) {
     return <Navigate to="/schedule" replace />
@@ -913,7 +940,14 @@ const AppContent: React.FC = () => {
 
   const openProgramPage = (program: Program) => {
     setSelectedProgram(program)
-    navigate(`/program/${slugify(program.title)}`)
+    navigate(`/program/${slugify(program.title)}`, {
+      state: {
+        programSlot: {
+          startTime: program.startTime,
+          endTime: program.endTime,
+        },
+      },
+    })
   }
 
   // Metadados da música ao vivo via Zeno.
