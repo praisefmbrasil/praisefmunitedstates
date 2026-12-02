@@ -335,9 +335,11 @@ const ScheduleList: React.FC<ScheduleListProps> = ({ onNavigateToProgram, onBack
                           {prog.title}
                         </h4>
 
-                        <p className="text-white/60 font-normal text-base mb-4 tracking-tight">
-                          with {prog.host}
-                        </p>
+                        {prog.host?.trim() && (
+                          <p className="text-white/60 font-normal text-base mb-4 tracking-tight">
+                            with {prog.host}
+                          </p>
+                        )}
 
                         <p className="text-white/70 text-sm leading-relaxed font-normal max-w-2xl">
                           {prog.description}
