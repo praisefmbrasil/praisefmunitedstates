@@ -67,6 +67,7 @@ const BLOCKED_METADATA_KEYWORDS = [
   'station id',
   'jingle',
   'bumper',
+  'PROGRAM',
 ]
 
 interface LiveMetadata {
