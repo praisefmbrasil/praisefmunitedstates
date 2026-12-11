@@ -434,7 +434,7 @@ const HomeBBC = ({
             </div>
           </button>
 
-          <div className="text-center md:text-left w-full">
+          <div className="flex flex-col items-center md:items-start text-center md:text-left w-full min-w-0">
             <div className="flex items-center justify-center md:justify-start gap-2 text-sm mb-2">
               <span className="text-white font-bold">LIVE</span>
               <span className="text-gray-500">·</span>
@@ -487,19 +487,20 @@ const HomeBBC = ({
                 Also available on
               </p>
               <a
-                href="https://www.radioguide.fm/internet-radio-usa-illinois/praise-fm-united-states"
-                title="Praise FM United States | Radioguide.fm"
+                href="https://tunein.com/radio/Praise-FM-United-States-s345479/"
+                title="Praise FM United States | TuneIn"
+                aria-label="Listen to Praise FM on TuneIn (opens in a new tab)"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex rounded-md transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+                className="inline-flex items-center gap-3 rounded-lg bg-slate-800 px-4 py-2.5 text-white transition-colors hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
               >
-                <img
-                  src="https://www.radioguide.fm/media/public/img/badge/listen-on-radioguide.svg"
-                  width={180}
-                  height={54}
-                  alt="Listen to Praise FM on Radioguide.fm"
-                  className="block max-w-full h-auto"
-                />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#14D8CC] text-slate-950" aria-hidden="true">
+                  <Play size={16} fill="currentColor" />
+                </span>
+                <span className="flex flex-col items-start leading-none">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-200">Listen on</span>
+                  <span className="mt-1 text-xl font-black tracking-tight">TuneIn</span>
+                </span>
               </a>
             </div>
           </div>
@@ -1053,8 +1054,8 @@ const AppContent: React.FC = () => {
     '@context': 'https://schema.org',
     '@type': 'RadioStation',
     name: 'Praise FM USA',
-    url: 'https://praisefmradio.vercel.app/',
-    logo: 'https://praisefmradio.vercel.app/icon-512.png',
+    url: 'https://praisefmradio.com/',
+    logo: 'https://praisefmradio.com/icon-512.png',
     description: SEO_PAGES['/'].description,
     address: {
       '@type': 'PostalAddress',
