@@ -373,6 +373,9 @@ const HomeBBC = ({
 
   return (
     <section className="bg-transparent text-gray-950 dark:text-white">
+      <h1 className="sr-only">
+        Praise FM USA – Live Christian Radio, Gospel &amp; Worship
+      </h1>
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-10">
         <div className="flex flex-col md:grid md:grid-cols-[220px_1fr] gap-8 md:gap-10 items-center pb-8 md:pb-10">
           <button
@@ -455,12 +458,12 @@ const HomeBBC = ({
               }
               className="group text-center md:text-left w-full md:w-auto"
             >
-              <h1 className="text-3xl md:text-4xl font-black leading-tight">
+              <h2 className="text-3xl md:text-4xl font-black leading-tight">
                 {currentProgram?.title || 'Praise FM Live'}
                 <span className="text-orange-500 ml-2 group-hover:ml-3 transition-all">
                   ›
                 </span>
-              </h1>
+              </h2>
             </button>
 
             {currentProgram?.host && (
