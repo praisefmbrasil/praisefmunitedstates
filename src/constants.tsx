@@ -17,11 +17,10 @@ const IMAGES = {
   FIRST_PLAY: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1797167813/madison_blake_soorfb.webp',
   LEXXA: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791853506/praise-fm-rock_mz54t4.webp',
   AVA_BROOKS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1782158973/ava-brooks_oyzibl.webp',
-  SCOTT_TURNER: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1794944598/scott-turner_h9yb9t.webp',
+  ANTHEMS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1797171306/praise-fm-anthems_ldhey3.webp',
   KENNY_AJ: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791853506/praise-fm-flow_ef6gqq.webp',
   SARAH_JORDAN: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1782158974/sarah-jordan_tfnxpp.webp',
   WORSHIP: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/worship_tlnp2j.webp',
-  ARTHUR_BRADFORD: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1793619657/arthur_bradford_zzmftc.webp',
   CHILL_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1785297426/chill-mix_btpsnv.webp',
   CLUB_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1785297861/club-mix_ritmbx.webp',
   BLACK_SOUL: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1786538567/praisefmblacksoul_hvo3ah.webp',
@@ -29,12 +28,21 @@ const IMAGES = {
   INSOMNIA_CLUB_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/insomnia-club-mix_vy81u6.webp',
   COUNTRY: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176495/praise-fm-country_wi9hll.webp',
   ROCK_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/praise-fm-rock-mix_fstjt3.webp',
-  CLASSICS_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791177197/praise-fm-classics-mix_s6iy8j.webp',
   NON_STOP: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
   WORKOUT: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796175521/praise-fm-workout_lmctmc.webp',
   ETHAN_MCRAE: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796184460/introducing_trsd36.webp',
   BETTHA_LAINE: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1796184491/dj-bettha_laine_pshbl1.webp',
   SPORTS_HIGHLIGHTS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1794110192/praise-fm-sports_bpddb7.webp',
+}
+
+const anthems: Program = {
+  id: 'praise-fm-anthems',
+  title: 'Praise FM Anthems',
+  host: '',
+  startTime: '21:00',
+  endTime: '22:00',
+  description: 'An hour of Christian hits and worship favorites you can sing along to.',
+  image: IMAGES.ANTHEMS
 }
 
 const weekday: Program[] = [
@@ -58,7 +66,7 @@ const weekday: Program[] = [
   },
   {
     id: 'Morning Show',
-    title: 'Morning Show',
+    title: 'Breakfast',
     host: 'Stancy Campbell',
     startTime: '07:00',
     endTime: '12:00',
@@ -104,7 +112,7 @@ const weekday: Program[] = [
   {
     id: 'carpool',
     title: 'Praise FM Carpool',
-    host: 'Rachael Harris',
+    host: 'Rachel Harris',
     startTime: '17:00',
     endTime: '18:00',
     description: 'Your company on the way home.',
@@ -121,7 +129,7 @@ const weekday: Program[] = [
   },
   {
     id: 'future-artists',
-    title: 'Future Artists',
+    title: 'Praise FM Future Artists',
     host: 'Sarah Jordan',
     startTime: '19:00',
     endTime: '20:00',
@@ -137,15 +145,7 @@ const weekday: Program[] = [
     description: 'Christian rock and Faith.',
     image: IMAGES.LEXXA
   },
-  {
-    id: 'praise-fm-classics',
-    title: 'Classics',
-    host: 'Scott Turner',
-    startTime: '21:00',
-    endTime: '22:00',
-    description: 'Timeless Christian favorites.',
-    image: IMAGES.SCOTT_TURNER
-  },
+  anthems,
   {
     id: 'praise-fm-chill',
     title: 'Praise FM Chill',
@@ -156,23 +156,6 @@ const weekday: Program[] = [
     image: IMAGES.AVA_BROOKS
   }
 ]
-
-// Grade específica de Quarta-feira (Wednesday)
-const wednesday: Program[] = weekday.map((program) => {
-  if (program.id === 'praise-fm-classics') {
-    return {
-      id: 'praise-fm-golden-hymns',
-      title: 'Golden Hymns',
-      host: 'Arthur Bradford',
-      startTime: '21:00',
-      endTime: '22:00',
-      description: 'Traditional hymns and classic faith songs.',
-      image: IMAGES.ARTHUR_BRADFORD
-    }
-  }
-
-  return program
-})
 
 // Grade específica de Sábado (Saturday)
 const saturday: Program[] = [
@@ -215,7 +198,7 @@ const saturday: Program[] = [
   {
     id: 'saturday-introducing',
     title: 'Introducing',
-    host: 'DJ Bettha Laine',
+    host: 'Bettha Laine',
     startTime: '13:00',
     endTime: '14:00',
     description: 'Discover Christian EDM, fresh electronic beats, inspiring remixes and emerging artists.',
@@ -267,13 +250,9 @@ const saturday: Program[] = [
     image: IMAGES.ROCK_MIX
   },
   {
-    id: 'saturday-praise-fm-classics-mix',
-    title: 'Praise FM Classics Mix',
-    host: 'Praise FM',
+    ...anthems,
     startTime: '20:00',
-    endTime: '21:00',
-    description: 'Timeless Christian classics in the mix.',
-    image: IMAGES.CLASSICS_MIX
+    endTime: '21:00'
   },
   {
     id: 'saturday-praise-fm-non-stop',
@@ -335,7 +314,7 @@ const sunday: Program[] = [
   {
     id: 'sunday-introducing',
     title: 'Introducing',
-    host: 'DJ Bettha Laine',
+    host: 'Bettha Laine',
     startTime: '13:00',
     endTime: '14:00',
     description: 'Discover Christian EDM, fresh electronic beats, inspiring remixes and emerging artists.',
@@ -395,15 +374,7 @@ const sunday: Program[] = [
     description: 'A message of faith, hope and encouragement.',
     image: IMAGES.SUNDAY_SERVICE
   },
-  {
-    id: 'sunday-praise-fm-classics-mix',
-    title: 'Praise FM Classics Mix',
-    host: 'Praise FM',
-    startTime: '21:00',
-    endTime: '22:00',
-    description: 'Timeless Christian classics in the mix.',
-    image: IMAGES.CLASSICS_MIX
-  },
+  anthems,
   {
     id: 'sunday-praise-fm-chill-mix',
     title: 'Praise FM Chill Mix',
@@ -419,7 +390,7 @@ export const SCHEDULES: Record<number, Program[]> = {
   0: sunday,    // Domingo: Workout 06h, Sports 12h, Introducing 13h, Worship 18h
   1: weekday,   // Segunda: Workout 06h e 18h, Introducing 12h, Sports 13h, Carpool 17h
   2: weekday,   // Terça
-  3: wednesday, // Quarta: grade da semana, com Golden Hymns 21h
+  3: weekday,   // Quarta
   4: weekday,   // Quinta
   5: weekday,   // Sexta
   6: saturday   // Sábado: Workout 06h, Sports 12h, Introducing 13h
