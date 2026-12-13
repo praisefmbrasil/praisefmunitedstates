@@ -1,3 +1,4 @@
+
 import { Program } from './types'
 
 export const COLORS = {
@@ -13,7 +14,7 @@ const IMAGES = {
   STANCY_CAMPBELL: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1782157748/stancy-campbell_zwsout.webp',
   NICK_CUSACK: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1792222383/weekend-morning_f0j3oi.webp',
   SUNDAY_SERVICE: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1781538248/sunday-service_xmj94r.webp',
-  BIBLEPROJECT_PODCAST: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1792277020/BP_Show_Podcast_Icon_yg8olu.webp',
+  FIRST_PLAY: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1797167813/madison_blake_soorfb.webp',
   LEXXA: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791853506/praise-fm-rock_mz54t4.webp',
   AVA_BROOKS: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1782158973/ava-brooks_oyzibl.webp',
   SCOTT_TURNER: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1794944598/scott-turner_h9yb9t.webp',
@@ -377,13 +378,13 @@ const sunday: Program[] = [
     image: IMAGES.WORSHIP
   },
   {
-    id: 'bible project-podcast',
-    title: 'Bible Project Podcast',
-    host: 'Bible Project',
+    id: 'first-play',
+    title: 'Praise FM First Play',
+    host: 'Madison Blake',
     startTime: '19:00',
     endTime: '20:00',
-    description: 'Explore the Bible’s story and themes with Bible Project.',
-    image: IMAGES.BIBLEPROJECT_PODCAST
+    description: 'Madison Blake brings you the latest releases from your favorite Christian artists.',
+    image: IMAGES.FIRST_PLAY
   },
   {
     id: 'sunday-service',
@@ -423,3 +424,6 @@ export const SCHEDULES: Record<number, Program[]> = {
   5: weekday,   // Sexta
   6: saturday   // Sábado: Workout 06h, Sports 12h, Introducing 13h
 }
+
+
+
