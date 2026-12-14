@@ -16,5 +16,5 @@ interface RadioPlugin {
   addListener(event: 'state', listener: (state: RadioState) => void): Promise<PluginListenerHandle>
 }
 
-export const isNativeRadio = Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('PraiseRadio')
+export const isNativeRadio = Capacitor.getPlatform() === 'android'
 export const nativeRadio = registerPlugin<RadioPlugin>('PraiseRadio')
