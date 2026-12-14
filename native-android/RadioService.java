@@ -24,6 +24,7 @@ public final class RadioService extends MediaSessionService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private MediaSession session;
+    private TrackHistory trackHistory;
     private int retries;
     private long bufferingSince;
     private final Runnable retry = () -> {
@@ -91,6 +92,7 @@ public final class RadioService extends MediaSessionService {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         session = new MediaSession.Builder(this, player).setSessionActivity(activity).build();
         handler.postDelayed(watchdog, 5000);
+        trackHistory = new TrackHistory(this);
     }
 
     // A new media source starts at the live edge, not an old buffered position.
@@ -113,6 +115,8 @@ public final class RadioService extends MediaSessionService {
     }
 
     @Override public void onDestroy() {
+        if (trackHistory != null) trackHistory.close();
+        trackHistory = null;
         handler.removeCallbacksAndMessages(null);
         if (session != null) {
             session.getPlayer().release();
