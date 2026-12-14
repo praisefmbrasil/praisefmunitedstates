@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
 
-    VitePWA({
+    ...(process.env.PRAISE_NATIVE_ANDROID === '1' ? [] : [VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.js',
@@ -43,7 +43,7 @@ export default defineConfig({
           },
         ],
       },
-    }),
+    })]),
   ],
 
   // Evita que o Vite empacote @vercel/og no contexto de SSR.
