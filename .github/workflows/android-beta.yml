@@ -1,4 +1,5 @@
 name: Praise FM Android 1.0
+# First release candidate signed with the station-owned key.
 
 on:
   push:
