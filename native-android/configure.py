@@ -41,13 +41,49 @@ for candidate in ("public/pwa-512x512.png", "public/icon-512.png", "public/pwa-1
         application.set(attr("icon"), "@drawable/praise_radio_icon")
         application.set(attr("roundIcon"), "@drawable/praise_radio_icon")
         break
+# Android system splash and the activity behind the WebView must both be black.
+styles = app / "src/main/res/values/styles.xml"
+style_tree = ET.parse(styles)
+style_root = style_tree.getroot()
+def set_item(style, name, value):
+    items = [i for i in style.findall("item") if i.get("name") == name]
+    item = items[0] if items else ET.SubElement(style, "item", {"name": name})
+    item.text = value
+    for duplicate in items[1:]:
+        style.remove(duplicate)
+
+launch = style_root.find("style[@name='AppTheme.NoActionBarLaunch']")
+normal = style_root.find("style[@name='AppTheme.NoActionBar']")
+assert launch is not None and normal is not None, "Capacitor splash themes missing"
+launch.set("parent", "Theme.SplashScreen")
+for item in list(launch.findall("item")):
+    if item.get("name") in ("android:background", "android:windowBackground"):
+        launch.remove(item)
+set_item(launch, "windowSplashScreenBackground", "#000000")
+set_item(launch, "windowSplashScreenAnimatedIcon", "@drawable/praise_radio_icon")
+set_item(launch, "postSplashScreenTheme", "@style/AppTheme.NoActionBar")
+set_item(normal, "android:windowBackground", "#000000")
+set_item(normal, "android:colorBackground", "#000000")
+ET.indent(style_tree, space="    ")
+style_tree.write(styles, encoding="utf-8", xml_declaration=True)
+
+# Only patch the bundled native HTML; never change the production web page.
+# React replaces this initial root content on its first render, no artificial delay.
+html = root / "dist/index.html"
+page = html.read_text(encoding="utf-8")
+page = page.replace("</head>", "<style>html,body{background:#000}</style></head>", 1)
+marker = '<div id="root">'
+assert marker in page, "Web root missing"
+page = page.replace(marker, marker + '<div aria-hidden="true" style="position:fixed;inset:0;background:#000;display:grid;place-items:center;z-index:2147483647"><img src="/icon-512.png" alt="" style="width:min(60vw,260px);height:auto"></div>', 1)
+html.write_text(page, encoding="utf-8")
+
 ET.indent(tree, space="    ")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 gradle = app / "build.gradle"
 content = gradle.read_text()
-content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>2', content, count=1)
+content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>3', content, count=1)
 assert n == 1, "versionCode missing"
-content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.0"', content, count=1)
+content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.1"', content, count=1)
 assert n == 1, "versionName missing"
 if "androidx.media3:media3-exoplayer:" not in content:
     content += """
