@@ -28,7 +28,7 @@ public final class RadioService extends MediaSessionService {
     private long bufferingSince;
     private final Runnable retry = () -> {
         if (player != null && player.getPlayWhenReady()) {
-            player.prepare();
+            restartLiveStream();
         }
     };
     private final Runnable watchdog = new Runnable() {
@@ -38,9 +38,7 @@ public final class RadioService extends MediaSessionService {
                     bufferingSince != 0 && android.os.SystemClock.elapsedRealtime() - bufferingSince > 30000) {
                     bufferingSince = android.os.SystemClock.elapsedRealtime();
                     handler.removeCallbacks(retry);
-                    player.stop();
-                    player.prepare();
-                    player.play();
+                    restartLiveStream();
                 }
             }
             handler.postDelayed(this, 5000);
@@ -93,6 +91,16 @@ public final class RadioService extends MediaSessionService {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         session = new MediaSession.Builder(this, player).setSessionActivity(activity).build();
         handler.postDelayed(watchdog, 5000);
+    }
+
+    // A new media source starts at the live edge, not an old buffered position.
+    private void restartLiveStream() {
+        MediaItem station = player.getCurrentMediaItem();
+        if (station == null) return;
+        player.stop();
+        player.setMediaItem(station, true);
+        player.prepare();
+        player.play();
     }
 
     private void scheduleRetry() {
