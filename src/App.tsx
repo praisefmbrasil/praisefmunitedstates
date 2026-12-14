@@ -490,9 +490,9 @@ const HomeBBC = ({
                 Also available on
               </p>
               <a
-                href="https://tunein.com/radio/Praise-FM-United-States-s345479/"
-                title="Praise FM United States | TuneIn"
-                aria-label="Listen to Praise FM on TuneIn (opens in a new tab)"
+                href="https://tuneyou.com/radio/us/praise-fm-usa"
+                title="Praise FM United States | TuneYou"
+                aria-label="Listen to Praise FM on TuneYou (opens in a new tab)"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-3 rounded-lg bg-slate-800 px-4 py-2.5 text-white transition-colors hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
@@ -502,7 +502,7 @@ const HomeBBC = ({
                 </span>
                 <span className="flex flex-col items-start leading-none">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-200">Listen on</span>
-                  <span className="mt-1 text-xl font-black tracking-tight">TuneIn</span>
+                  <span className="mt-1 text-xl font-black tracking-tight">TuneYou</span>
                 </span>
               </a>
             </div>
