@@ -625,6 +625,7 @@ const AppContent: React.FC = () => {
   const eventSourceRef = useRef<EventSource | null>(null)
 
   const shouldBePlayingRef = useRef(false)
+  const playbackControlsRef = useRef<{ start: () => void; stop: () => void } | null>(null)
   const retryTimeoutRef =
     useRef<ReturnType<typeof setTimeout> | null>(null)
   const stallTimeoutRef =
@@ -700,144 +701,203 @@ const AppContent: React.FC = () => {
       localStorage.getItem('praise-volume') || '0.8',
     )
 
+    let disposed = false
+    let attemptId = 0
+    let attemptTimer: ReturnType<typeof setTimeout> | null = null
+    let lastCheckedTime = audio.currentTime
+    let lastProgressAt = Date.now()
+
+    const wantsPlayback = () => !disposed && shouldBePlayingRef.current
+
     const clearStallTimer = () => {
-      if (stallTimeoutRef.current) {
+      if (stallTimeoutRef.current !== null) {
         clearTimeout(stallTimeoutRef.current)
         stallTimeoutRef.current = null
       }
     }
 
     const clearRetryTimer = () => {
-      if (retryTimeoutRef.current) {
+      if (retryTimeoutRef.current !== null) {
         clearTimeout(retryTimeoutRef.current)
         retryTimeoutRef.current = null
       }
     }
 
-    let scheduleRetry: () => void
-
-    const reconnect = () => {
-      if (reconnectingRef.current) return
-      if (!shouldBePlayingRef.current) return
-
-      reconnectingRef.current = true
-      clearStallTimer()
-
-      audio.src = `${STREAM_URL}?_=${Date.now()}`
-      audio.load()
-
-      audio.play()
-        .then(() => {
-          retryCountRef.current = 0
-          reconnectingRef.current = false
-        })
-        .catch(() => {
-          reconnectingRef.current = false
-          scheduleRetry()
-        })
+    const clearAttempt = () => {
+      if (attemptTimer !== null) {
+        clearTimeout(attemptTimer)
+        attemptTimer = null
+      }
+      reconnectingRef.current = false
     }
 
-    scheduleRetry = () => {
-      clearRetryTimer()
+    const resetProgress = () => {
+      lastCheckedTime = audio.currentTime
+      lastProgressAt = Date.now()
+    }
+
+    const scheduleRetry = () => {
+      if (!wantsPlayback() || retryTimeoutRef.current !== null) return
 
       const delay = Math.min(
-        2000 * 2 ** retryCountRef.current,
+        2000 * 2 ** Math.min(retryCountRef.current, 5),
         MAX_RETRY_DELAY,
       )
-
       retryCountRef.current += 1
-      retryTimeoutRef.current = setTimeout(reconnect, delay)
+      retryTimeoutRef.current = setTimeout(() => {
+        retryTimeoutRef.current = null
+        reconnect()
+      }, delay)
     }
 
-    const armStallTimer = () => {
+    const failAttempt = (id: number, reason?: unknown) => {
+      if (id !== attemptId || !wantsPlayback()) return
+
+      attemptId += 1
+      clearAttempt()
       clearStallTimer()
-
-      if (!shouldBePlayingRef.current) return
-
-      stallTimeoutRef.current = setTimeout(
-        reconnect,
-        STALL_RECONNECT_DELAY,
-      )
-    }
-
-    const handlePlay = () => {
-      setIsPlaying(true)
-      clearStallTimer()
-      clearRetryTimer()
-      retryCountRef.current = 0
-
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.playbackState = 'playing'
+      if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+        // A browser policy may require a fresh user gesture.
+        stopPlayback()
+        return
       }
+      scheduleRetry()
     }
 
     const handlePlaying = () => {
-      setIsPlaying(true)
+      if (!wantsPlayback()) {
+        audio.pause()
+        return
+      }
+      if (audio.paused || audio.ended) return
+
+      clearAttempt()
       clearStallTimer()
       clearRetryTimer()
       retryCountRef.current = 0
+      resetProgress()
+      setIsPlaying(true)
 
       if ('mediaSession' in navigator) {
         navigator.mediaSession.playbackState = 'playing'
       }
     }
 
-    const handlePause = () => {
+    const reconnect = () => {
+      if (!wantsPlayback() || reconnectingRef.current) return
+
+      clearStallTimer()
+      clearRetryTimer()
+      reconnectingRef.current = true
+      const id = ++attemptId
+      resetProgress()
+
+      // Bound each attempt, even if audio.play() never settles.
+      attemptTimer = setTimeout(() => {
+        failAttempt(id)
+      }, 20000)
+
+      try {
+        audio.src = `${STREAM_URL}?_=${Date.now()}`
+        audio.load()
+        audio.play()
+          .then(() => {
+            if (id !== attemptId || !wantsPlayback()) return
+            if (reconnectingRef.current && !audio.paused && audio.readyState >= 3) {
+              handlePlaying()
+            }
+          })
+          .catch((error: unknown) => {
+            if (id === attemptId && reconnectingRef.current) {
+              failAttempt(id, error)
+            }
+          })
+      } catch (error) {
+        failAttempt(id, error)
+      }
+    }
+
+    const startPlayback = () => {
+      if (disposed) return
+      shouldBePlayingRef.current = true
+      // A second explicit Play can recover a pending initial connection.
+      attemptId += 1
+      clearAttempt()
+      clearStallTimer()
+      clearRetryTimer()
+      retryCountRef.current = 0
+      reconnect()
+    }
+
+    const stopPlayback = () => {
+      shouldBePlayingRef.current = false
+      attemptId += 1
+      clearAttempt()
+      clearStallTimer()
+      clearRetryTimer()
+      retryCountRef.current = 0
+      audio.pause()
       setIsPlaying(false)
 
       if ('mediaSession' in navigator) {
         navigator.mediaSession.playbackState = 'paused'
       }
-
-      if (shouldBePlayingRef.current) {
-        scheduleRetry()
-      }
     }
 
-    const handleWaitingOrStalled = () => {
-      armStallTimer()
+    const armStallTimer = () => {
+      if (!wantsPlayback() || reconnectingRef.current ||
+          stallTimeoutRef.current !== null || retryTimeoutRef.current !== null) return
+
+      // Repeated waiting/stalled events must not postpone recovery.
+      stallTimeoutRef.current = setTimeout(() => {
+        stallTimeoutRef.current = null
+        if (wantsPlayback() && !reconnectingRef.current) reconnect()
+      }, STALL_RECONNECT_DELAY)
     }
 
-    const handleError = () => {
-      setIsPlaying(false)
+    const handlePause = () => {
+      if (!wantsPlayback()) return
+      if (!reconnectingRef.current) scheduleRetry()
+    }
+
+    const handleErrorOrEnded = () => {
+      if (!wantsPlayback()) return
       clearStallTimer()
 
-      if (shouldBePlayingRef.current) {
+      if (reconnectingRef.current) {
+        failAttempt(attemptId, audio.error)
+      } else {
         scheduleRetry()
       }
     }
 
-    audio.addEventListener('play', handlePlay)
+    const handleTimeUpdate = () => {
+      if (!wantsPlayback() || audio.paused || audio.ended) return
+      if (audio.currentTime !== lastCheckedTime) {
+        resetProgress()
+        clearStallTimer()
+      }
+    }
+
     audio.addEventListener('playing', handlePlaying)
     audio.addEventListener('pause', handlePause)
-    audio.addEventListener('waiting', handleWaitingOrStalled)
-    audio.addEventListener('stalled', handleWaitingOrStalled)
-    audio.addEventListener('suspend', handleWaitingOrStalled)
-    audio.addEventListener('error', handleError)
+    audio.addEventListener('waiting', armStallTimer)
+    audio.addEventListener('stalled', armStallTimer)
+    audio.addEventListener('error', handleErrorOrEnded)
+    audio.addEventListener('ended', handleErrorOrEnded)
+    audio.addEventListener('timeupdate', handleTimeUpdate)
 
     audioRef.current = audio
+    playbackControlsRef.current = { start: startPlayback, stop: stopPlayback }
 
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.setActionHandler('play', () => {
-          shouldBePlayingRef.current = true
-          audio.play().catch(() => {})
+          if (!wantsPlayback() || audio.paused || audio.ended) startPlayback()
         })
-
-        navigator.mediaSession.setActionHandler('pause', () => {
-          shouldBePlayingRef.current = false
-          audio.pause()
-        })
-
-        navigator.mediaSession.setActionHandler('stop', () => {
-          shouldBePlayingRef.current = false
-          audio.pause()
-        })
-
-        navigator.mediaSession.setActionHandler(
-          'previoustrack',
-          null,
-        )
+        navigator.mediaSession.setActionHandler('pause', stopPlayback)
+        navigator.mediaSession.setActionHandler('stop', stopPlayback)
+        navigator.mediaSession.setActionHandler('previoustrack', null)
         navigator.mediaSession.setActionHandler('nexttrack', null)
         navigator.mediaSession.setActionHandler('seekto', null)
 
@@ -847,81 +907,67 @@ const AppContent: React.FC = () => {
       }
     }
 
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') return
-      if (!shouldBePlayingRef.current) return
+    const checkPlayback = () => {
+      if (!wantsPlayback() || reconnectingRef.current) return
+      if (audio.paused || audio.ended || audio.error) {
+        scheduleRetry()
+        return
+      }
 
-      const readyAndPlaying =
-        !audio.paused &&
-        !audio.ended &&
-        audio.readyState >= 3
+      if (audio.currentTime !== lastCheckedTime) {
+        resetProgress()
+        clearStallTimer()
+        return
+      }
 
-      if (!readyAndPlaying) reconnect()
-    }
-
-    document.addEventListener(
-      'visibilitychange',
-      handleVisibilityChange,
-    )
-
-    const handleDeviceChange = () => {
-      if (!shouldBePlayingRef.current) return
-
-      window.setTimeout(() => reconnect(), 1000)
-    }
-
-    if (
-      navigator.mediaDevices &&
-      'addEventListener' in navigator.mediaDevices
-    ) {
-      navigator.mediaDevices.addEventListener(
-        'devicechange',
-        handleDeviceChange,
-      )
-    }
-
-    let lastCheckedTime = -1
-
-    const heartbeat = window.setInterval(() => {
-      if (!shouldBePlayingRef.current || audio.paused) return
-
-      if (audio.currentTime === lastCheckedTime) {
+      if (Date.now() - lastProgressAt >= 15000 &&
+          retryTimeoutRef.current === null) {
         reconnect()
       }
+    }
 
-      lastCheckedTime = audio.currentTime
-    }, 15000)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') checkPlayback()
+    }
+
+    const handleOnline = () => {
+      if (!wantsPlayback() || reconnectingRef.current) return
+      if (audio.paused || audio.ended || audio.error || audio.readyState < 3 ||
+          retryTimeoutRef.current !== null) {
+        reconnect()
+      } else {
+        checkPlayback()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('online', handleOnline)
+    // Unlike suspend, lack of playback progress is evidence of a stall.
+    const heartbeat = window.setInterval(checkPlayback, 5000)
 
     return () => {
-      audio.removeEventListener('play', handlePlay)
+      disposed = true
+      attemptId += 1
       audio.removeEventListener('playing', handlePlaying)
       audio.removeEventListener('pause', handlePause)
-      audio.removeEventListener('waiting', handleWaitingOrStalled)
-      audio.removeEventListener('stalled', handleWaitingOrStalled)
-      audio.removeEventListener('suspend', handleWaitingOrStalled)
-      audio.removeEventListener('error', handleError)
-
-      document.removeEventListener(
-        'visibilitychange',
-        handleVisibilityChange,
-      )
-
-      if (
-        navigator.mediaDevices &&
-        'removeEventListener' in navigator.mediaDevices
-      ) {
-        navigator.mediaDevices.removeEventListener(
-          'devicechange',
-          handleDeviceChange,
-        )
-      }
-
+      audio.removeEventListener('waiting', armStallTimer)
+      audio.removeEventListener('stalled', armStallTimer)
+      audio.removeEventListener('error', handleErrorOrEnded)
+      audio.removeEventListener('ended', handleErrorOrEnded)
+      audio.removeEventListener('timeupdate', handleTimeUpdate)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('online', handleOnline)
       window.clearInterval(heartbeat)
+      clearAttempt()
       clearStallTimer()
       clearRetryTimer()
 
+      shouldBePlayingRef.current = false
+      retryCountRef.current = 0
+      playbackControlsRef.current = null
       audio.pause()
-      audio.src = ''
+      audio.removeAttribute('src')
+      audio.load()
       audioRef.current = null
 
       if ('mediaSession' in navigator) {
@@ -938,17 +984,14 @@ const AppContent: React.FC = () => {
   }, [])
 
   const togglePlayback = () => {
-    const audio = audioRef.current
-    if (!audio) return
+    const controls = playbackControlsRef.current
+    if (!controls) return
 
     if (isPlaying) {
-      shouldBePlayingRef.current = false
-      audio.pause()
-      return
+      controls.stop()
+    } else {
+      controls.start()
     }
-
-    shouldBePlayingRef.current = true
-    audio.play().catch(() => setIsPlaying(false))
   }
 
   const openProgramPage = (program: Program) => {
