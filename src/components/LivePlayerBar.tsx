@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 
 import { Program } from '../types'
+import { isNativeRadio, nativeRadio } from '../nativeRadio'
 
 
 
@@ -499,7 +500,7 @@ const LivePlayerBar: React.FC<
 
   useEffect(() => {
 
-    if (!isPlaying) {
+    if (isNativeRadio || !isPlaying) {
 
       return
 
@@ -673,7 +674,7 @@ const LivePlayerBar: React.FC<
 
   useEffect(() => {
 
-    if (!isPlaying) {
+    if (isNativeRadio || !isPlaying) {
 
       audioStartSentRef.current =
 
@@ -811,7 +812,7 @@ const LivePlayerBar: React.FC<
 
   useEffect(() => {
 
-    if (!isPlaying) {
+    if (isNativeRadio || !isPlaying) {
 
       audioPlayedSecondsRef.current =
 
@@ -1030,6 +1031,10 @@ const LivePlayerBar: React.FC<
 
 
   useEffect(() => {
+    if (isNativeRadio) {
+      void nativeRadio.setAudio({ volume: isMuted ? 0 : volume, speed: playbackRate }).catch(console.warn)
+      return
+    }
 
     if (audioRef.current) {
 
