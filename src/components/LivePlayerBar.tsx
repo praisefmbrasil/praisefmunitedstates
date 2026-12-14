@@ -1,6 +1,6 @@
 import { cloudinaryImage } from '../cloudinaryImage';
 // Praise FM USA: Schedule do mini player = programa atual + 2 proximos.
-import React, { useState, useEffect, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 
 import {
 
@@ -206,7 +206,7 @@ const getChicagoDayAndTotalMinutes = () => {
 
     day: dayMap[weekday] ?? 1,
 
-    total: hour * 60 + minute,
+    total: (hour === 24 ? 0 : hour) * 60 + minute,
 
   }
 
@@ -456,19 +456,8 @@ const LivePlayerBar: React.FC<
 
 
 
-  const progress = useMemo(
-
-    () =>
-
-      getProgramProgress(
-
-        program
-
-      ),
-
-    [program]
-
-  )
+  // Recompute on each render, including the parent clock tick.
+  const progress = getProgramProgress(program)
 
 
 
