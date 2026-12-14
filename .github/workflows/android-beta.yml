@@ -68,7 +68,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Compile and sign release APK (optional)
-        if: github.event_name == 'workflow_dispatch' && inputs.signed
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[signed-release]'))
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -93,9 +93,32 @@ jobs:
           "$tool" verify --verbose --print-certs signed/PraiseFM-Android-1.0.0.apk
           (cd signed && sha256sum PraiseFM-Android-1.0.0.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.signed
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[signed-release]'))
         with:
           name: PraiseFM-Android-1.0.0-signed
           path: signed/
           if-no-files-found: error
           retention-days: 14
+
+  draft-release:
+    needs: android
+    if: (github.event_name == 'workflow_dispatch' && inputs.signed) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[signed-release]'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PraiseFM-Android-1.0.0-signed
+          path: signed
+      - name: Verify checksum
+        working-directory: signed
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Prepare draft release for device validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create android-v1.0.0 signed/PraiseFM-Android-1.0.0.apk signed/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Praise FM USA Android 1.0.0" --draft \
+            --notes "Official signed candidate. Publish only after installation with Play Protect enabled and final device validation."
