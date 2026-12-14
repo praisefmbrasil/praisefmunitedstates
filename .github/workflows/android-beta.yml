@@ -1,4 +1,4 @@
-name: Praise FM Android Beta
+name: Praise FM Android 1.0
 
 on:
   push:
@@ -13,6 +13,11 @@ on:
       - 'vite.config.ts'
       - '.github/workflows/android-beta.yml'
   workflow_dispatch:
+    inputs:
+      signed:
+        description: 'Also build a release APK with the station signing key'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,11 +59,43 @@ jobs:
       - name: Verify APK and stage artifact
         run: |
           mkdir -p apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk/PraiseFM-Android-beta.apk
-          sha256sum apk/PraiseFM-Android-beta.apk > apk/SHA256SUMS.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/PraiseFM-Android-1.0.0-test.apk
+          sha256sum apk/PraiseFM-Android-1.0.0-test.apk > apk/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: PraiseFM-Android-beta
+          name: PraiseFM-Android-1.0.0-test
           path: apk/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Compile and sign release APK (optional)
+        if: github.event_name == 'workflow_dispatch' && inputs.signed
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for var in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!var}" ]]; then echo "::error::Missing signing secret for $var"; exit 1; fi
+          done
+          key="$(mktemp)"
+          chmod 600 "$key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
+          (cd android && ./gradlew --no-daemon assembleRelease)
+          tool="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          test -n "$tool"
+          mkdir -p signed
+          "${tool%/*}/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/praise-aligned.apk"
+          "$tool" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out signed/PraiseFM-Android-1.0.0.apk "$RUNNER_TEMP/praise-aligned.apk"
+          "$tool" verify --verbose --print-certs signed/PraiseFM-Android-1.0.0.apk
+          (cd signed && sha256sum PraiseFM-Android-1.0.0.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.signed
+        with:
+          name: PraiseFM-Android-1.0.0-signed
+          path: signed/
           if-no-files-found: error
           retention-days: 14
