@@ -8,6 +8,7 @@
     }
   },
   "android": {
-    "adjustMarginsForEdgeToEdge": "force"
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#000000"
   }
 }
