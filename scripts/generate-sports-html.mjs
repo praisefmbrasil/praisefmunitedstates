@@ -27,6 +27,11 @@ const meta = (attr, name, value) =>
 
 replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`, 'title')
 meta('name', 'description', page.description)
+replace(
+  /(<h1\b[^>]*\bid="initial-page-heading"[^>]*>)[^<]*(<\/h1>)/,
+  '$1Praise FM Sports$2',
+  'initial page heading',
+)
 meta('property', 'og:url', url)
 meta('property', 'og:title', page.title)
 meta('property', 'og:description', page.description)

@@ -263,7 +263,7 @@ const SEO_PAGES: Record<string, SEOPage> = {
   '/': {
     title: 'Praise FM USA | Live Christian Radio, Gospel & Worship',
     description:
-      'Listen live to Praise FM USA for gospel music, Christian hits, worship and uplifting programs 24/7.',
+      'Listen live to Praise FM USA for Christian music, gospel, worship and Christian rock, plus original radio shows and emerging artists, 24/7.',
   },
   '/music': {
     title: 'Gospel & Worship Music | Praise FM USA',
