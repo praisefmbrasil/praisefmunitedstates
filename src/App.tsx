@@ -17,6 +17,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import RecentlyPlayed from './components/RecentlyPlayed'
 import LivePlayerBar from './components/LivePlayerBar'
+import { isNativeRadio, nativeRadio, type RadioState } from './nativeRadio'
 import ProgramDetail from './components/ProgramDetail'
 import Playlist from './components/Playlist'
 import ScheduleList from './components/ScheduleList'
@@ -86,7 +87,7 @@ const updateMediaSessionMetadata = (
   title: string,
   artist: string,
 ) => {
-  if (!('mediaSession' in navigator)) return
+  if (isNativeRadio || !('mediaSession' in navigator)) return
 
   navigator.mediaSession.metadata = new MediaMetadata({
     title,
@@ -693,6 +694,53 @@ const AppContent: React.FC = () => {
 
   // Player Zeno e reconexão automática.
   useEffect(() => {
+    if (isNativeRadio) {
+      let disposed = false
+      let pending = false
+      let listener: { remove: () => Promise<void> } | undefined
+      const apply = (state: RadioState) => {
+        if (disposed) return
+        shouldBePlayingRef.current = state.requested
+        setIsPlaying(state.requested)
+      }
+      const refresh = () => {
+        void nativeRadio.status().then(apply).catch(console.warn)
+      }
+      const command = (play: boolean) => {
+        if (disposed || pending) return
+        pending = true
+        shouldBePlayingRef.current = play
+        setIsPlaying(play)
+        const action = play ? nativeRadio.play() : nativeRadio.pause()
+        void action.then(apply).catch(error => {
+          console.warn('Native radio command failed', error)
+          if (!disposed) {
+            shouldBePlayingRef.current = false
+            setIsPlaying(false)
+            refresh()
+          }
+        }).finally(() => { pending = false })
+      }
+      playbackControlsRef.current = {
+        start: () => command(true),
+        stop: () => command(false),
+      }
+      void nativeRadio.addListener('state', apply).then(handle => {
+        if (disposed) void handle.remove()
+        else { listener = handle; refresh() }
+      }).catch(console.warn)
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') refresh()
+      }
+      document.addEventListener('visibilitychange', onVisible)
+      return () => {
+        disposed = true
+        playbackControlsRef.current = null
+        document.removeEventListener('visibilitychange', onVisible)
+        if (listener) void listener.remove()
+        // Do not stop the Android service when the WebView is recreated.
+      }
+    }
     const audio = new Audio(STREAM_URL)
 
     audio.crossOrigin = 'anonymous'
