@@ -32,6 +32,7 @@ import { isNativeRadio, nativeRadio } from '../nativeRadio'
 interface LivePlayerBarProps {
 
   isPlaying?: boolean
+  programProgress?: number
 
   onTogglePlayback?: () => void
 
@@ -322,6 +323,7 @@ const LivePlayerBar: React.FC<
 > = ({
 
   isPlaying = false,
+  programProgress,
 
   onTogglePlayback = () => {},
 
@@ -458,7 +460,7 @@ const LivePlayerBar: React.FC<
 
 
   // Recompute on each render, including the parent clock tick.
-  const progress = getProgramProgress(program)
+  const progress = programProgress ?? getProgramProgress(program)
 
 
 
