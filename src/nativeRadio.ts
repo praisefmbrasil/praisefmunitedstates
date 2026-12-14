@@ -12,6 +12,7 @@ interface RadioPlugin {
   play(): Promise<RadioState>
   pause(): Promise<RadioState>
   status(): Promise<RadioState>
+  history(): Promise<{ tracks: { artist: string; title: string; playedAt: number; isMusic: boolean }[] }>
   setAudio(options: { volume: number; speed: number }): Promise<RadioState>
   addListener(event: 'state', listener: (state: RadioState) => void): Promise<PluginListenerHandle>
 }
