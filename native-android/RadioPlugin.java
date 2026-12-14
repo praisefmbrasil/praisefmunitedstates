@@ -84,6 +84,16 @@ public final class RadioPlugin extends Plugin {
         withController(call, c -> { c.pause(); c.stop(); });
     }
 
+    @PluginMethod public void history(PluginCall call) {
+        try {
+            JSObject result = new JSObject();
+            result.put("tracks", new com.getcapacitor.JSArray(TrackHistory.snapshot(getContext())));
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("Could not read track history", e);
+        }
+    }
+
     @PluginMethod public void status(PluginCall call) {
         withController(call, c -> {});
     }
