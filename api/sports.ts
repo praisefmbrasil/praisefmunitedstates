@@ -1,11 +1,11 @@
 // Praise FM USA — /api/sports (Vercel)
 // ESPN's public endpoints are unofficial. Cache successful responses for 5 minutes.
-type League = 'NFL' | 'NBA' | 'MLB'
+type League = 'NFL' | 'NBA' | 'NHL'
 type Score = { league: League; home: string; away: string; homeScore: string; awayScore: string; status: string; date: string; live: false }
 type Competitor = { homeAway?: string; score?: string | number; team?: { abbreviation?: string; shortDisplayName?: string; displayName?: string } }
 type Game = { date?: string; status?: { type?: { completed?: boolean; state?: string; shortDetail?: string } }; competitions?: { competitors?: Competitor[] }[] }
 const LEAGUES: { id: League; path: string }[] = [
-  { id: 'NFL', path: 'football/nfl' }, { id: 'NBA', path: 'basketball/nba' }, { id: 'MLB', path: 'baseball/mlb' }
+  { id: 'NFL', path: 'football/nfl' }, { id: 'NBA', path: 'basketball/nba' }, { id: 'NHL', path: 'hockey/nhl' }
 ]
 const DAY = 86400000
 const fmt = (date: Date) => date.toISOString().slice(0, 10).replace(/-/g, '')

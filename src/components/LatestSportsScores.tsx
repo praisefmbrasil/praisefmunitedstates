@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 
-type League = 'NFL' | 'NBA' | 'MLB'
+type League = 'NFL' | 'NBA' | 'NHL'
 type Score = { league: League; home: string; away: string; homeScore: string; awayScore: string; status: string; date: string; live: boolean }
 type Response = Partial<Record<League, Score | null>> & { errors?: Partial<Record<League, string>>; checkedAt?: string }
 const leagues: { id: League; emoji: string }[] = [
-  { id: 'NFL', emoji: '🏈' }, { id: 'NBA', emoji: '🏀' }, { id: 'MLB', emoji: '⚾' }
+  { id: 'NFL', emoji: '🏈' }, { id: 'NBA', emoji: '🏀' }, { id: 'NHL', emoji: '🏒' }
 ]
 export default function LatestSportsScores() {
   const [scores, setScores] = useState<Partial<Record<League, Score | null>>>({})
@@ -19,7 +19,7 @@ export default function LatestSportsScores() {
         if (!response.ok) throw new Error(`Sports API HTTP ${response.status}`)
         const data = await response.json() as Response
         if (active) {
-          setScores(previous => ({ ...previous, NFL: data.NFL ?? previous.NFL ?? null, NBA: data.NBA ?? previous.NBA ?? null, MLB: data.MLB ?? previous.MLB ?? null }))
+          setScores(previous => ({ ...previous, NFL: data.NFL ?? previous.NFL ?? null, NBA: data.NBA ?? previous.NBA ?? null, NHL: data.NHL ?? previous.NHL ?? null }))
           setErrors(data.errors || {})
           setRequestError(null)
         }

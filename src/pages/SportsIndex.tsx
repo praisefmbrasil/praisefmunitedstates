@@ -19,12 +19,12 @@ const leagues = [
     path: '/sports/nba',
   },
   {
-    id: 'mlb',
-    name: 'MLB',
-    fullName: 'Major League Baseball',
-    emoji: '⚾',
-    description: 'Baseball scores and results.',
-    path: '/sports/mlb',
+    id: 'nhl',
+    name: 'NHL',
+    fullName: 'National Hockey League',
+    emoji: '🏒',
+    description: 'Ice hockey scores and results.',
+    path: '/sports/nhl',
   },
 ]
 
