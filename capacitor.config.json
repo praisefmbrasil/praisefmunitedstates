@@ -1,0 +1,10 @@
+{
+  "appId": "com.praisefmradio.app",
+  "appName": "Praise FM USA",
+  "webDir": "dist",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
