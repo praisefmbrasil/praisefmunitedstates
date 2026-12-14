@@ -490,7 +490,7 @@ const HomeBBC = ({
                 Take Praise FM with you
               </p>
               <a
-                href="https://github.com/praisefmbrasil/praisefmunitedstates/releases/download/android-v1.0.1/PraiseFM-Android-1.0.1.apk"
+                href="https://github.com/praisefmbrasil/praisefmunitedstates/releases/download/android-v1.0.2/PraiseFM-Android-1.0.2.apk"
                 aria-label="Download Praise FM USA for Android (APK)"
                 className="inline-flex items-center gap-3 rounded-xl border border-emerald-400/60 bg-slate-900/80 px-4 py-3 text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
