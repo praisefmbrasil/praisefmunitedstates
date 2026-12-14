@@ -1,5 +1,5 @@
-name: Praise FM Android 1.0
-# First release candidate signed with the station-owned key.
+name: Praise FM Android 1.0.1
+# Branded launch screen, station-owned signing key.
 
 on:
   push:
@@ -60,11 +60,11 @@ jobs:
       - name: Verify APK and stage artifact
         run: |
           mkdir -p apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk/PraiseFM-Android-1.0.0-test.apk
-          sha256sum apk/PraiseFM-Android-1.0.0-test.apk > apk/SHA256SUMS.txt
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk/PraiseFM-Android-1.0.1-test.apk
+          sha256sum apk/PraiseFM-Android-1.0.1-test.apk > apk/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: PraiseFM-Android-1.0.0-test
+          name: PraiseFM-Android-1.0.1-test
           path: apk/
           if-no-files-found: error
           retention-days: 14
@@ -90,13 +90,13 @@ jobs:
           test -n "$tool"
           mkdir -p signed
           "${tool%/*}/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/praise-aligned.apk"
-          "$tool" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out signed/PraiseFM-Android-1.0.0.apk "$RUNNER_TEMP/praise-aligned.apk"
-          "$tool" verify --verbose --print-certs signed/PraiseFM-Android-1.0.0.apk
-          (cd signed && sha256sum PraiseFM-Android-1.0.0.apk > SHA256SUMS.txt)
+          "$tool" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out signed/PraiseFM-Android-1.0.1.apk "$RUNNER_TEMP/praise-aligned.apk"
+          "$tool" verify --verbose --print-certs signed/PraiseFM-Android-1.0.1.apk
+          (cd signed && sha256sum PraiseFM-Android-1.0.1.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         if: (github.event_name == 'workflow_dispatch' && inputs.signed) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[signed-release]'))
         with:
-          name: PraiseFM-Android-1.0.0-signed
+          name: PraiseFM-Android-1.0.1-signed
           path: signed/
           if-no-files-found: error
           retention-days: 14
@@ -110,7 +110,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: PraiseFM-Android-1.0.0-signed
+          name: PraiseFM-Android-1.0.1-signed
           path: signed
       - name: Verify checksum
         working-directory: signed
@@ -119,7 +119,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create android-v1.0.0 signed/PraiseFM-Android-1.0.0.apk signed/SHA256SUMS.txt \
+          gh release create android-v1.0.1 signed/PraiseFM-Android-1.0.1.apk signed/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Praise FM USA Android 1.0.0" --draft \
+            --title "Praise FM USA Android 1.0.1" --draft \
             --notes "Official signed candidate. Publish only after installation with Play Protect enabled and final device validation."
