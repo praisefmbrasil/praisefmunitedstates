@@ -640,12 +640,16 @@ const AppContent: React.FC = () => {
   const [clockTick, setClockTick] = useState(0)
 
   useEffect(() => {
-    const id = window.setInterval(
-      () => setClockTick((tick) => tick + 1),
-      60000,
-    )
-
-    return () => window.clearInterval(id)
+    const tick = () => setClockTick((value) => value + 1)
+    const id = window.setInterval(tick, 1000)
+    const onVisible = () => { if (document.visibilityState === 'visible') tick() }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', tick)
+    }
   }, [])
 
   const { day, total } = getChicagoDayAndTotalMinutes()
@@ -1054,8 +1058,48 @@ const AppContent: React.FC = () => {
     })
   }
 
-  // Metadados da música ao vivo via Zeno.
+  // Android keeps history in the service, even when the WebView closes.
   useEffect(() => {
+    if (isNativeRadio) {
+      let disposed = false
+      let pending = false
+      let signature: string | undefined
+      const refresh = async () => {
+        if (disposed || pending || document.visibilityState === 'hidden') return
+        pending = true
+        try {
+          const { tracks } = await nativeRadio.history()
+          if (disposed || !Array.isArray(tracks)) return
+          const next = tracks.map(track => ({
+            artist: track.artist,
+            title: track.title,
+            playedAt: new Date(track.playedAt),
+            isMusic: track.isMusic,
+          }))
+          const key = JSON.stringify(tracks)
+          if (key !== signature) {
+            signature = key
+            setTrackHistory(next)
+            setLiveMetadata(next[0] ?? null)
+          }
+        } catch (error) {
+          console.warn('Native track history unavailable', error)
+        } finally {
+          pending = false
+        }
+      }
+      const onVisible = () => { void refresh() }
+      void refresh()
+      const timer = window.setInterval(onVisible, 3000)
+      document.addEventListener('visibilitychange', onVisible)
+      window.addEventListener('focus', onVisible)
+      return () => {
+        disposed = true
+        window.clearInterval(timer)
+        document.removeEventListener('visibilitychange', onVisible)
+        window.removeEventListener('focus', onVisible)
+      }
+    }
     const eventSource = new EventSource(METADATA_URL, {
       withCredentials: false,
     })
@@ -1310,6 +1354,7 @@ const AppContent: React.FC = () => {
             liveMetadata={liveMetadata}
             queue={queue}
             audioRef={audioRef}
+            programProgress={getProgramProgress(currentProgram)}
           />
         )}
       </div>
