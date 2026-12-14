@@ -10,7 +10,7 @@ interface SEOProps {
   noIndex?: boolean
 }
 
-const SITE_URL = 'https://praisefmradio.vercel.app'
+const SITE_URL = 'https://praisefmradio.com'
 const DEFAULT_IMAGE = `${SITE_URL}/icon-512.png`
 
 function getCanonicalUrl(url?: string) {

@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 
-const SITE = 'https://praisefmradio.vercel.app'
+const SITE = 'https://praisefmradio.com'
 const page = {
   path: 'sports',
   title: 'Praise FM Sports - NFL, NBA & MLB Scores and News',
@@ -44,11 +44,12 @@ meta('name', 'twitter:image', page.image)
 // hreflang apontando para a própria página
 replace(/(hreflang="[^"]*"\s+href=")[^"]*(")/g, `$1${url}$2`, 'hreflang')
 
-// canonical e tamanho da imagem
+replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/, `$1${url}$2`, 'canonical')
+
+// tamanho da imagem
 html = html.replace(
   '</head>',
-  `    <link rel="canonical" href="${url}" />
-    <meta property="og:image:width" content="1200" />
+  `    <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
   </head>`,
 )

@@ -95,11 +95,11 @@ const SermonPage: React.FC = () => {
             thumbnailUrl: sermon.thumbnail,
             uploadDate: sermon.publishedAt,
             embedUrl: sermon.embedUrl,
-            url: `https://praisefmradio.vercel.app/sermons/${sermon.slug}`,
+            url: `https://praisefmradio.com/sermons/${sermon.slug}`,
             publisher: {
               '@type': 'Organization',
               name: 'Praise FM USA',
-              url: 'https://praisefmradio.vercel.app',
+              url: 'https://praisefmradio.com',
             },
           }}
         />
