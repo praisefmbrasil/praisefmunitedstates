@@ -1,0 +1,23 @@
+name: Publish Praise FM Android 1.0.2
+on:
+  push:
+    branches: [android-native]
+    paths: ['.github/workflows/publish-android-102.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the existing signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases/482382735"
+          gh api "$endpoint" > "$RUNNER_TEMP/release.json"
+          jq -e '.tag_name == "android-v1.0.2" and (.assets | any(.id == 882047493 and .name == "PraiseFM-Android-1.0.2.apk" and .size == 11841226))' "$RUNNER_TEMP/release.json"
+          gh api --method PATCH "$endpoint" -F draft=false -F prerelease=false -f body="Praise FM USA Android 1.0.2 — official signed APK. Native background audio, lock-screen controls, automatic reconnection and updated black launch screen. Android only. Google Play Protect may request a security scan." > "$RUNNER_TEMP/published.json"
+          jq -e '.draft == false and .tag_name == "android-v1.0.2"' "$RUNNER_TEMP/published.json"
+          jq -r '.assets[] | select(.name == "PraiseFM-Android-1.0.2.apk") | .browser_download_url' "$RUNNER_TEMP/published.json"
