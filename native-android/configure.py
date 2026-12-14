@@ -2,13 +2,14 @@
 """Install the native radio integration into a fresh Capacitor Android project."""
 from pathlib import Path
 import shutil
+import re
 import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parent.parent
 app = root / "android/app"
 package = app / "src/main/java/com/praisefmradio/app"
 package.mkdir(parents=True, exist_ok=True)
-for name in ("MainActivity.java", "RadioService.java", "RadioPlugin.java"):
+for name in ("MainActivity.java", "RadioService.java", "RadioPlugin.java", "TrackHistory.java"):
     shutil.copyfile(root / "native-android" / name, package / name)
 manifest = app / "src/main/AndroidManifest.xml"
 NS = "http://schemas.android.com/apk/res/android"
@@ -44,6 +45,10 @@ ET.indent(tree, space="    ")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 gradle = app / "build.gradle"
 content = gradle.read_text()
+content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>2', content, count=1)
+assert n == 1, "versionCode missing"
+content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.0"', content, count=1)
+assert n == 1, "versionName missing"
 if "androidx.media3:media3-exoplayer:" not in content:
     content += """
 dependencies {
