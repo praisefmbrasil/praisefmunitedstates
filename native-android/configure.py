@@ -32,7 +32,7 @@ if service is None:
     })
     action = ET.SubElement(service, "intent-filter")
     ET.SubElement(action, "action", {attr("name"): "androidx.media3.session.MediaSessionService"})
-for candidate in ("public/pwa-512x512.png", "public/icon-512.png", "public/pwa-192x192.png"):
+for candidate in ("public/icon-512.png",):
     icon = root / candidate
     if icon.is_file():
         drawable = app / "src/main/res/drawable"
@@ -81,9 +81,9 @@ ET.indent(tree, space="    ")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 gradle = app / "build.gradle"
 content = gradle.read_text()
-content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>3', content, count=1)
+content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>4', content, count=1)
 assert n == 1, "versionCode missing"
-content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.1"', content, count=1)
+content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.2"', content, count=1)
 assert n == 1, "versionName missing"
 if "androidx.media3:media3-exoplayer:" not in content:
     content += """
