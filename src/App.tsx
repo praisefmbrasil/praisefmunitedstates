@@ -21,6 +21,7 @@ import ProgramDetail from './components/ProgramDetail'
 import Playlist from './components/Playlist'
 import ScheduleList from './components/ScheduleList'
 import SEO from './components/SEO'
+import pageMetadata from './seo-pages.json'
 import WeatherBar from './components/WeatherBar'
 import LatestSportsScores from './components/LatestSportsScores'
 import UpcomingConcerts from './components/UpcomingConcerts'
@@ -259,78 +260,7 @@ const findProgramBySlug = (
   return active || matches[0]
 }
 
-const SEO_PAGES: Record<string, SEOPage> = {
-  '/': {
-    title: 'Praise FM USA | Live Christian Radio, Gospel & Worship',
-    description:
-      'Listen live to Praise FM USA for Christian music, gospel, worship and Christian rock, plus original radio shows and emerging artists, 24/7.',
-  },
-  '/music': {
-    title: 'Gospel & Worship Music | Praise FM USA',
-    description:
-      'Discover gospel music, Christian hits and worship songs on Praise FM USA.',
-  },
-  '/schedule': {
-    title: 'Radio Schedule & Programs | Praise FM USA',
-    description:
-      'Explore the Praise FM USA radio schedule, shows, presenters and broadcast times.',
-  },
-  '/sermons': {
-    title: 'Sermons | Praise FM USA',
-    description:
-      'Watch inspiring sermons from Elevation Church, Life.Church, Transformation Church and Bethel Church on Praise FM USA.',
-  },
-  '/new-releases': {
-    title: 'New Christian Music Releases | Praise FM USA',
-    description:
-      'Discover new gospel releases and Christian worship music featured by Praise FM USA.',
-  },
-  '/artists': {
-    title: 'Gospel Artists & Christian Singers | Praise FM USA',
-    description:
-      'Discover gospel artists, Christian singers and worship music featured by Praise FM USA.',
-  },
-  '/presenters': {
-    title: 'Radio Hosts & Presenters | Praise FM USA',
-    description:
-      'Meet the hosts and presenters behind Praise FM USA radio programs.',
-  },
-  '/news': {
-    title: 'Praise FM News | Praise FM USA',
-    description:
-      'Explore Praise FM News while listening to Praise FM USA live.',
-  },
-  '/sports': {
-    title: 'Sports Updates & Scores | Praise FM USA',
-    description:
-      'Follow sports updates, scores and highlights with Praise FM USA.',
-  },
-  '/help': {
-    title: 'Listening Help & Support | Praise FM USA',
-    description:
-      'Get help listening to Praise FM USA and find answers to common questions.',
-  },
-  '/feedback': {
-    title: 'Contact & Feedback | Praise FM USA',
-    description:
-      'Send feedback and get in touch with the Praise FM USA team.',
-  },
-  '/privacy': {
-    title: 'Privacy Policy | Praise FM USA',
-    description:
-      'Read the privacy policy for the Praise FM USA website.',
-  },
-  '/terms': {
-    title: 'Terms of Use | Praise FM USA',
-    description:
-      'Read the terms of use for the Praise FM USA website.',
-  },
-  '/cookies': {
-    title: 'Cookie Policy | Praise FM USA',
-    description:
-      'Learn about cookies used on the Praise FM USA website.',
-  },
-}
+const SEO_PAGES: Record<string, SEOPage> = pageMetadata
 
 const ScrollToTop = () => {
   const { pathname } = useLocation()
@@ -1116,19 +1046,6 @@ const AppContent: React.FC = () => {
           'Listen to gospel music, Christian worship and inspirational programming on Praise FM USA, streaming 24/7.',
       }
 
-  const homeJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'RadioStation',
-    name: 'Praise FM USA',
-    url: 'https://praisefmradio.com/',
-    logo: 'https://praisefmradio.com/icon-512.png',
-    description: SEO_PAGES['/'].description,
-    address: {
-      '@type': 'PostalAddress',
-      addressCountry: 'US',
-    },
-  }
-
   return (
     <div className="relative isolate min-h-screen flex flex-col pb-[120px] transition-colors praise-ambient-home">
       <AmbientBackground
@@ -1143,7 +1060,6 @@ const AppContent: React.FC = () => {
             title={seo.title}
             description={seo.description}
             url={pathname}
-            jsonLd={pathname === '/' ? homeJsonLd : undefined}
           />
         )}
 

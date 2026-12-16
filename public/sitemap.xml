@@ -6,10 +6,6 @@
   </url>
 
   <url>
-    <loc>https://praisefmradio.com/sports</loc>
-  </url>
-
-  <url>
     <loc>https://praisefmradio.com/music</loc>
   </url>
 
@@ -34,6 +30,14 @@
   </url>
 
   <url>
+    <loc>https://praisefmradio.com/news</loc>
+  </url>
+
+  <url>
+    <loc>https://praisefmradio.com/sports</loc>
+  </url>
+
+  <url>
     <loc>https://praisefmradio.com/help</loc>
   </url>
 
@@ -51,6 +55,18 @@
 
   <url>
     <loc>https://praisefmradio.com/cookies</loc>
+  </url>
+
+  <url>
+    <loc>https://praisefmradio.com/sports/nfl</loc>
+  </url>
+
+  <url>
+    <loc>https://praisefmradio.com/sports/nba</loc>
+  </url>
+
+  <url>
+    <loc>https://praisefmradio.com/sports/nhl</loc>
   </url>
 
 </urlset>

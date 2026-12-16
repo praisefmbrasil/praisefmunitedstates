@@ -83,11 +83,15 @@ export default function SEO({
     setMeta(
       'name',
       'robots',
-      noIndex ? 'noindex, nofollow' : 'index, follow',
+      noIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large',
     )
 
     // URL canônica
     setLink('canonical', canonicalUrl)
+
+    document.head.querySelectorAll<HTMLLinkElement>('link[hreflang]').forEach(link => {
+      link.href = canonicalUrl
+    })
 
     // Open Graph
     setMeta('property', 'og:type', 'website')
@@ -102,6 +106,8 @@ export default function SEO({
     setMeta('property', 'og:locale', 'en_US')
 
     // Twitter / X
+    setMeta('name', 'twitter:url', canonicalUrl)
+    setMeta('name', 'twitter:image:alt', title)
     setMeta('name', 'twitter:card', 'summary')
     setMeta('name', 'twitter:title', title)
     setMeta('name', 'twitter:description', description)

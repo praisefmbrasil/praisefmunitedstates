@@ -9,7 +9,7 @@ import {
   Trophy,
   Newspaper
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
 interface NavbarProps {
   activeTab: string
@@ -32,7 +32,6 @@ const navItems = [
 
 const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const navigate = useNavigate()
 
   const accent =
     programColor && programColor !== 'transparent'
@@ -44,24 +43,17 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
       <header className="sticky top-0 z-50 text-white bg-black/25 backdrop-blur-xl border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center h-full space-x-8">
-            <div
+            <Link
+              to="/"
               className="flex items-center cursor-pointer h-full"
-              onClick={() => navigate('/')}
-              role="button"
-              tabIndex={0}
               aria-label="Go to Praise FM USA home"
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  navigate('/')
-                }
-              }}
             >
               <img
                 src="https://res.cloudinary.com/dtecypmsh/image/upload/v1769820657/logo_hochsa.webp"
                 alt="Praise FM USA Logo"
                 className="h-7 w-auto object-contain brightness-0 invert"
               />
-            </div>
+            </Link>
 
             <nav
               className="hidden lg:flex items-center space-x-6 h-full"
@@ -72,9 +64,9 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
                 const isActive = activeTab === item.id
 
                 return (
-                  <button
+                  <Link
                     key={item.id}
-                    onClick={() => navigate(item.path)}
+                    to={item.path}
                     aria-current={isActive ? 'page' : undefined}
                     style={{
                       borderColor: isActive ? accent : 'transparent'
@@ -92,7 +84,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
                       strokeWidth={1.5}
                     />
                     <span>{item.label}</span>
-                  </button>
+                  </Link>
                 )
               })}
             </nav>
@@ -134,12 +126,10 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
               const isActive = activeTab === item.id
 
               return (
-                <button
+                <Link
                   key={item.id}
-                  onClick={() => {
-                    navigate(item.path)
-                    setIsMobileMenuOpen(false)
-                  }}
+                  to={item.path}
+                  onClick={() => setIsMobileMenuOpen(false)}
                   aria-current={isActive ? 'page' : undefined}
                   style={
                     isActive
@@ -154,7 +144,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
                 >
                   <Icon className="w-5 h-5" strokeWidth={1.5} />
                   <span>{item.label}</span>
-                </button>
+                </Link>
               )
             })}
           </nav>

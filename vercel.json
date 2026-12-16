@@ -13,8 +13,90 @@
       "destination": "/api/praise-news?action=refresh"
     },
     {
+      "source": "/music",
+      "destination": "/seo/music.html"
+    },
+    {
+      "source": "/schedule",
+      "destination": "/seo/schedule.html"
+    },
+    {
+      "source": "/sermons",
+      "destination": "/seo/sermons.html"
+    },
+    {
+      "source": "/new-releases",
+      "destination": "/seo/new-releases.html"
+    },
+    {
+      "source": "/artists",
+      "destination": "/seo/artists.html"
+    },
+    {
+      "source": "/presenters",
+      "destination": "/seo/presenters.html"
+    },
+    {
+      "source": "/news",
+      "destination": "/seo/news.html"
+    },
+    {
+      "source": "/sports",
+      "destination": "/seo/sports.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/seo/help.html"
+    },
+    {
+      "source": "/feedback",
+      "destination": "/seo/feedback.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/seo/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/seo/terms.html"
+    },
+    {
+      "source": "/cookies",
+      "destination": "/seo/cookies.html"
+    },
+    {
+      "source": "/sports/nfl",
+      "destination": "/seo/sports/nfl.html"
+    },
+    {
+      "source": "/sports/nba",
+      "destination": "/seo/sports/nba.html"
+    },
+    {
+      "source": "/sports/nhl",
+      "destination": "/seo/sports/nhl.html"
+    },
+    {
       "source": "/((?!api(?:/|$)|praise-news-api(?:/|$)|shows/|assets/|@vite/|@react-refresh|@id/|@fs/|src/|node_modules/|.*\\.).*)",
       "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.praisefmradio.com"
+        }
+      ],
+      "destination": "https://praisefmradio.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/privacy",
+      "permanent": true
     }
   ]
 }
