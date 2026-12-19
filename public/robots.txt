@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
 Sitemap: https://praisefmradio.com/sitemap.xml
+
+# Temporary Bing crawl pause - audience diagnostic (2026-12-19)
+User-agent: Bingbot
+Disallow: /
