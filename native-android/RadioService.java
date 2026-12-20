@@ -21,8 +21,6 @@ import androidx.media3.session.MediaSessionService;
 @OptIn(markerClass = UnstableApi.class)
 public final class RadioService extends MediaSessionService {
     static final String STREAM = "https://server21.srvsh.com.br:8892/stream";
-    private static final String FALLBACK_STREAM = "https://stream.zeno.fm/vku09lx2rkntv";
-    private boolean usingFallback;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private MediaSession session;
@@ -51,7 +49,7 @@ public final class RadioService extends MediaSessionService {
     @Override public void onCreate() {
         super.onCreate();
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-            .setUserAgent("PraiseFM-Android/1.0.3")
+            .setUserAgent("PraiseFM-Android/1.0.4")
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000);
         player = new ExoPlayer.Builder(this)
@@ -80,14 +78,6 @@ public final class RadioService extends MediaSessionService {
                 if (!play) {
                     handler.removeCallbacks(retry);
                     retries = 0;
-                    // A new listening session should prefer SejaHost again.
-                    handler.post(() -> {
-                        if (player != null && !player.getPlayWhenReady() && usingFallback) {
-                            player.stop();
-                            usingFallback = false;
-                            player.setMediaItem(stationItem(STREAM));
-                        }
-                    });
                 }
             }
         });
@@ -109,13 +99,12 @@ public final class RadioService extends MediaSessionService {
             .build();
     }
 
-    // An error, unexpected end or prolonged buffering opens the other server
-    // at its live edge. Only one media source is connected at a time.
+    // An error, unexpected end or prolonged buffering reopens the station's
+    // only stream at the live edge; never switch to another server.
     private void restartLiveStream() {
         if (player == null || !player.getPlayWhenReady()) return;
-        usingFallback = !usingFallback;
         player.stop();
-        player.setMediaItem(stationItem(usingFallback ? FALLBACK_STREAM : STREAM), true);
+        player.setMediaItem(stationItem(STREAM), true);
         player.prepare();
         player.play();
     }

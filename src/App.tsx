@@ -45,11 +45,10 @@ import NewsPage from './pages/NewsPage'
 
 import { SCHEDULES } from './constants'
 import { Program } from './types'
+import { subscribeNowPlaying } from './nowPlaying'
 
 const DEFAULT_COVER = '/icon-512.png'
-const STREAM_URL = 'https://stream.zeno.fm/vku09lx2rkntv'
-const METADATA_URL =
-  'https://api.zeno.fm/mounts/metadata/subscribe/vku09lx2rkntv'
+const STREAM_URL = 'https://server21.srvsh.com.br:8892/stream'
 
 const STALL_RECONNECT_DELAY = 8000
 const MAX_RETRY_DELAY = 30000
@@ -623,7 +622,6 @@ const AppContent: React.FC = () => {
     useState<Program | null>(null)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const eventSourceRef = useRef<EventSource | null>(null)
 
   const shouldBePlayingRef = useRef(false)
   const playbackControlsRef = useRef<{ start: () => void; stop: () => void } | null>(null)
@@ -696,7 +694,7 @@ const AppContent: React.FC = () => {
     document.documentElement.classList.add('dark')
   }, [])
 
-  // Player Zeno e reconexão automática.
+  // Player SejaHost com reconexão automática.
   useEffect(() => {
     if (isNativeRadio) {
       let disposed = false
@@ -745,7 +743,7 @@ const AppContent: React.FC = () => {
         // Do not stop the Android service when the WebView is recreated.
       }
     }
-    const audio = new Audio(STREAM_URL)
+    const audio = new Audio()
 
     audio.crossOrigin = 'anonymous'
     audio.preload = 'none'
@@ -850,7 +848,7 @@ const AppContent: React.FC = () => {
       }, 20000)
 
       try {
-        audio.src = `${STREAM_URL}?_=${Date.now()}`
+        audio.src = STREAM_URL
         audio.load()
         audio.play()
           .then(() => {
@@ -889,6 +887,8 @@ const AppContent: React.FC = () => {
       clearRetryTimer()
       retryCountRef.current = 0
       audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
       setIsPlaying(false)
 
       if ('mediaSession' in navigator) {
@@ -1100,68 +1100,25 @@ const AppContent: React.FC = () => {
         window.removeEventListener('focus', onVisible)
       }
     }
-    const eventSource = new EventSource(METADATA_URL, {
-      withCredentials: false,
+    return subscribeNowPlaying((streamTitle) => {
+      if (!streamTitle.includes(' - ')) return
+      const [artistRaw, ...titleParts] = streamTitle.split(' - ')
+      const artist = artistRaw.trim()
+      const title = titleParts.join(' - ').trim()
+      if (!artist || !title) return
+      const fullText = `${artist} ${title}`.toLowerCase()
+      if (BLOCKED_METADATA_KEYWORDS.some((keyword) => fullText.includes(keyword.toLowerCase()))) return
+
+      const metadata: LiveMetadata = { artist, title, playedAt: new Date(), isMusic: true }
+      setLiveMetadata(previous =>
+        previous?.artist === artist && previous?.title === title ? previous : metadata,
+      )
+      setTrackHistory(history =>
+        history[0]?.artist === artist && history[0]?.title === title
+          ? history : [metadata, ...history].slice(0, 10),
+      )
+      updateMediaSessionMetadata(title, artist)
     })
-
-    eventSourceRef.current = eventSource
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data)
-        const streamTitle = data.streamTitle || ''
-
-        if (!streamTitle.includes(' - ')) return
-
-        const [artistRaw, ...titleParts] = streamTitle.split(' - ')
-        const artist = artistRaw.trim()
-        const title = titleParts.join(' - ').trim()
-
-        if (!artist || !title) return
-
-        const fullText = `${artist} ${title}`.toLowerCase()
-
-        if (
-          BLOCKED_METADATA_KEYWORDS.some((keyword) =>
-            fullText.includes(keyword),
-          )
-        ) {
-          return
-        }
-
-        setLiveMetadata((previous) => {
-          if (
-            previous &&
-            previous.title === title &&
-            previous.artist === artist
-          ) {
-            return previous
-          }
-
-          const metadata: LiveMetadata = {
-            artist,
-            title,
-            playedAt: new Date(),
-            isMusic: true,
-          }
-
-          setTrackHistory((history) =>
-            [metadata, ...history].slice(0, 10),
-          )
-
-          updateMediaSessionMetadata(title, artist)
-
-          return metadata
-        })
-      } catch {
-        // Ignora mensagens de metadados inválidas.
-      }
-    }
-
-    return () => {
-      eventSource.close()
-      eventSourceRef.current = null
-    }
   }, [])
 
   const pathname =

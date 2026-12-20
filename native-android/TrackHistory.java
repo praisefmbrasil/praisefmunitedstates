@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /** Keeps the last music titles independently of the WebView lifecycle. */
 final class TrackHistory implements AutoCloseable {
-    private static final String ENDPOINT = "https://api.zeno.fm/mounts/metadata/subscribe/vku09lx2rkntv";
+    private static final String ENDPOINT = "https://server21.srvsh.com.br:8892/stats?sid=1&json=1";
     private static final String PREFS = "praise_tracks";
     private static final String KEY = "history";
     private static final String[] BLOCKED = {"praise fm", "praisefm", "commercial", "spot", "promo", "ident", "sweeper", "intro", "program", "announcement", "station id", "jingle", "bumper"};
@@ -35,51 +35,47 @@ final class TrackHistory implements AutoCloseable {
     }
 
     private void run() {
-        long delay = 2000;
+        long delay = 20000;
         while (!closed) {
             HttpURLConnection conn = null;
             try {
                 conn = (HttpURLConnection) new URL(ENDPOINT).openConnection();
                 connection = conn;
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(90000);
-                conn.setRequestProperty("Accept", "text/event-stream");
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Accept", "application/json");
                 conn.setRequestProperty("Cache-Control", "no-cache");
                 if (closed) break;
                 if (conn.getResponseCode() != 200) throw new java.io.IOException("Metadata HTTP " + conn.getResponseCode());
                 try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    StringBuilder event = new StringBuilder();
-                    while (!closed && (line = reader.readLine()) != null) {
-                        if (line.isEmpty()) {
-                            if (event.length() > 0) {
-                                accept(event.toString());
-                                event.setLength(0);
-                                delay = 2000;
-                            }
-                        } else if (line.startsWith("data:")) {
-                            if (event.length() > 0) event.append('\n');
-                            event.append(line.substring(5).trim());
-                            if (event.length() > 16384) event.setLength(0);
-                        }
+                    StringBuilder payload = new StringBuilder();
+                    char[] buffer = new char[1024];
+                    int count;
+                    while (!closed && (count = reader.read(buffer)) != -1) {
+                        payload.append(buffer, 0, count);
+                        if (payload.length() > 65536) throw new java.io.IOException("Metadata response too large");
+                    }
+                    if (!closed) {
+                        JSONObject data = new JSONObject(payload.toString());
+                        if (data.optInt("streamstatus", 0) == 1) accept(data.optString("songtitle", ""));
                     }
                 }
+                delay = 20000;
             } catch (Exception e) {
-                if (!closed) Log.d("PraiseFM", "Metadata reconnect: " + e.getClass().getSimpleName());
+                if (!closed) Log.d("PraiseFM", "Metadata retry: " + e.getClass().getSimpleName());
+                delay = Math.min(60000, delay * 2);
             } finally {
                 if (conn != null) conn.disconnect();
                 connection = null;
             }
             if (closed) break;
             try { Thread.sleep(delay); } catch (InterruptedException ignored) {}
-            delay = Math.min(30000, delay * 2);
         }
     }
 
-    private void accept(String payload) {
+    private void accept(String raw) {
         if (closed) return;
         try {
-            String raw = new JSONObject(payload).optString("streamTitle", "");
             int split = raw.indexOf(" - ");
             if (split < 0) return;
             String artist = raw.substring(0, split).trim();
