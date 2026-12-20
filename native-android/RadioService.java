@@ -20,7 +20,9 @@ import androidx.media3.session.MediaSessionService;
 
 @OptIn(markerClass = UnstableApi.class)
 public final class RadioService extends MediaSessionService {
-    static final String STREAM = "https://stream.zeno.fm/vku09lx2rkntv";
+    static final String STREAM = "https://server21.srvsh.com.br:8892/stream";
+    private static final String FALLBACK_STREAM = "https://stream.zeno.fm/vku09lx2rkntv";
+    private boolean usingFallback;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private MediaSession session;
@@ -49,7 +51,7 @@ public final class RadioService extends MediaSessionService {
     @Override public void onCreate() {
         super.onCreate();
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-            .setUserAgent("PraiseFM-Android/0.1")
+            .setUserAgent("PraiseFM-Android/1.0.3")
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000);
         player = new ExoPlayer.Builder(this)
@@ -61,13 +63,7 @@ public final class RadioService extends MediaSessionService {
             .build(), true);
         player.setHandleAudioBecomingNoisy(true);
         player.setWakeMode(C.WAKE_MODE_NETWORK);
-        player.setMediaItem(new MediaItem.Builder()
-            .setUri(STREAM)
-            .setMediaMetadata(new MediaMetadata.Builder()
-                .setTitle("Praise FM USA")
-                .setArtist("Live Christian Radio")
-                .build())
-            .build());
+        player.setMediaItem(stationItem(STREAM));
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException error) {
                 if (player.getPlayWhenReady()) scheduleRetry();
@@ -84,6 +80,14 @@ public final class RadioService extends MediaSessionService {
                 if (!play) {
                     handler.removeCallbacks(retry);
                     retries = 0;
+                    // A new listening session should prefer SejaHost again.
+                    handler.post(() -> {
+                        if (player != null && !player.getPlayWhenReady() && usingFallback) {
+                            player.stop();
+                            usingFallback = false;
+                            player.setMediaItem(stationItem(STREAM));
+                        }
+                    });
                 }
             }
         });
@@ -95,12 +99,23 @@ public final class RadioService extends MediaSessionService {
         trackHistory = new TrackHistory(this);
     }
 
-    // A new media source starts at the live edge, not an old buffered position.
+    private static MediaItem stationItem(String uri) {
+        return new MediaItem.Builder()
+            .setUri(uri)
+            .setMediaMetadata(new MediaMetadata.Builder()
+                .setTitle("Praise FM USA")
+                .setArtist("Live Christian Radio")
+                .build())
+            .build();
+    }
+
+    // An error, unexpected end or prolonged buffering opens the other server
+    // at its live edge. Only one media source is connected at a time.
     private void restartLiveStream() {
-        MediaItem station = player.getCurrentMediaItem();
-        if (station == null) return;
+        if (player == null || !player.getPlayWhenReady()) return;
+        usingFallback = !usingFallback;
         player.stop();
-        player.setMediaItem(station, true);
+        player.setMediaItem(stationItem(usingFallback ? FALLBACK_STREAM : STREAM), true);
         player.prepare();
         player.play();
     }
