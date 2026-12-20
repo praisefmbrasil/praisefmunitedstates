@@ -45,14 +45,10 @@ import NewsPage from './pages/NewsPage'
 
 import { SCHEDULES } from './constants'
 import { Program } from './types'
+import { subscribeNowPlaying } from './nowPlaying'
 
 const DEFAULT_COVER = '/icon-512.png'
-const STREAM_URLS = [
-  'https://server21.srvsh.com.br:8892/stream', // SejaHost: principal
-  'https://stream.zeno.fm/vku09lx2rkntv', // Zeno: reserva
-] as const
-const METADATA_URL =
-  'https://api.zeno.fm/mounts/metadata/subscribe/vku09lx2rkntv'
+const STREAM_URL = 'https://server21.srvsh.com.br:8892/stream'
 
 const STALL_RECONNECT_DELAY = 8000
 const MAX_RETRY_DELAY = 30000
@@ -418,25 +414,7 @@ const HomeBBC = ({
               {isPlaying ? 'Pause' : 'Play'}
             </button>
 
-            <div className="mt-5 flex flex-col items-center md:items-start gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-                Take Praise FM with you
-              </p>
-              <a
-                href="https://github.com/praisefmbrasil/praisefmunitedstates/releases/download/android-v1.0.2/PraiseFM-Android-1.0.2.apk"
-                aria-label="Download Praise FM USA for Android (APK)"
-                className="inline-flex items-center gap-3 rounded-xl border border-emerald-400/60 bg-slate-900/80 px-4 py-3 text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-emerald-400" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 6v8m-3-3 3 3 3-3M10 18h4"/></svg>
-                <span className="flex flex-col items-start">
-                  <span className="text-base font-bold">Download Android App</span>
-                  <span className="text-xs text-slate-300">Free · Android APK</span>
-                </span>
-              </a>
-              <p className="max-w-xs text-center text-xs text-slate-300 md:text-left">
-                For Android phones and tablets. Google Play Protect may request a security scan.
-              </p>
-            </div>
+            <p className="mt-5 text-xs text-slate-300">Android app update in progress.</p>
 
             <div className="mt-5 flex flex-col items-center md:items-start gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -575,7 +553,6 @@ const AppContent: React.FC = () => {
     useState<Program | null>(null)
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const eventSourceRef = useRef<EventSource | null>(null)
 
   const shouldBePlayingRef = useRef(false)
   const playbackControlsRef = useRef<{ start: () => void; stop: () => void } | null>(null)
@@ -644,7 +621,7 @@ const AppContent: React.FC = () => {
     document.documentElement.classList.add('dark')
   }, [])
 
-  // Player com SejaHost principal, Zeno de reserva e reconexão automática.
+  // Player SejaHost com reconexão automática.
   useEffect(() => {
     const audio = new Audio()
 
@@ -655,7 +632,6 @@ const AppContent: React.FC = () => {
     )
 
     let disposed = false
-    let streamIndex = 0
     let attemptId = 0
     let attemptTimer: ReturnType<typeof setTimeout> | null = null
     let lastCheckedTime = audio.currentTime
@@ -700,7 +676,7 @@ const AppContent: React.FC = () => {
       retryCountRef.current += 1
       retryTimeoutRef.current = setTimeout(() => {
         retryTimeoutRef.current = null
-        reconnect(true)
+        reconnect()
       }, delay)
     }
 
@@ -737,10 +713,9 @@ const AppContent: React.FC = () => {
       }
     }
 
-    const reconnect = (useAlternate = false) => {
+    const reconnect = () => {
       if (!wantsPlayback() || reconnectingRef.current) return
 
-      if (useAlternate) streamIndex = (streamIndex + 1) % STREAM_URLS.length
       clearStallTimer()
       clearRetryTimer()
       reconnectingRef.current = true
@@ -753,9 +728,7 @@ const AppContent: React.FC = () => {
       }, 20000)
 
       try {
-        const streamUrl = STREAM_URLS[streamIndex]
-        // Keep the provider's verified URL unchanged for SejaHost.
-        audio.src = streamIndex === 0 ? streamUrl : `${streamUrl}?_=${Date.now()}`
+        audio.src = STREAM_URL
         audio.load()
         audio.play()
           .then(() => {
@@ -783,7 +756,6 @@ const AppContent: React.FC = () => {
       clearStallTimer()
       clearRetryTimer()
       retryCountRef.current = 0
-      streamIndex = 0
       reconnect()
     }
 
@@ -795,6 +767,8 @@ const AppContent: React.FC = () => {
       clearRetryTimer()
       retryCountRef.current = 0
       audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
       setIsPlaying(false)
 
       if ('mediaSession' in navigator) {
@@ -809,7 +783,7 @@ const AppContent: React.FC = () => {
       // Repeated waiting/stalled events must not postpone recovery.
       stallTimeoutRef.current = setTimeout(() => {
         stallTimeoutRef.current = null
-        if (wantsPlayback() && !reconnectingRef.current) reconnect(true)
+        if (wantsPlayback() && !reconnectingRef.current) reconnect()
       }, STALL_RECONNECT_DELAY)
     }
 
@@ -880,7 +854,7 @@ const AppContent: React.FC = () => {
 
       if (Date.now() - lastProgressAt >= 15000 &&
           retryTimeoutRef.current === null) {
-        reconnect(true)
+        reconnect()
       }
     }
 
@@ -892,7 +866,7 @@ const AppContent: React.FC = () => {
       if (!wantsPlayback() || reconnectingRef.current) return
       if (audio.paused || audio.ended || audio.error || audio.readyState < 3 ||
           retryTimeoutRef.current !== null) {
-        reconnect(true)
+        reconnect()
       } else {
         checkPlayback()
       }
@@ -964,70 +938,27 @@ const AppContent: React.FC = () => {
     })
   }
 
-  // Metadados via Zeno durante a transmissão simultânea nos dois servidores.
+  // Metadados da SejaHost (sem abrir conexão de áudio).
   useEffect(() => {
-    const eventSource = new EventSource(METADATA_URL, {
-      withCredentials: false,
+    return subscribeNowPlaying((streamTitle) => {
+      if (!streamTitle.includes(' - ')) return
+      const [artistRaw, ...titleParts] = streamTitle.split(' - ')
+      const artist = artistRaw.trim()
+      const title = titleParts.join(' - ').trim()
+      if (!artist || !title) return
+      const fullText = `${artist} ${title}`.toLowerCase()
+      if (BLOCKED_METADATA_KEYWORDS.some((keyword) => fullText.includes(keyword.toLowerCase()))) return
+
+      const metadata: LiveMetadata = { artist, title, playedAt: new Date(), isMusic: true }
+      setLiveMetadata(previous =>
+        previous?.artist === artist && previous?.title === title ? previous : metadata,
+      )
+      setTrackHistory(history =>
+        history[0]?.artist === artist && history[0]?.title === title
+          ? history : [metadata, ...history].slice(0, 10),
+      )
+      updateMediaSessionMetadata(title, artist)
     })
-
-    eventSourceRef.current = eventSource
-
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data)
-        const streamTitle = data.streamTitle || ''
-
-        if (!streamTitle.includes(' - ')) return
-
-        const [artistRaw, ...titleParts] = streamTitle.split(' - ')
-        const artist = artistRaw.trim()
-        const title = titleParts.join(' - ').trim()
-
-        if (!artist || !title) return
-
-        const fullText = `${artist} ${title}`.toLowerCase()
-
-        if (
-          BLOCKED_METADATA_KEYWORDS.some((keyword) =>
-            fullText.includes(keyword),
-          )
-        ) {
-          return
-        }
-
-        setLiveMetadata((previous) => {
-          if (
-            previous &&
-            previous.title === title &&
-            previous.artist === artist
-          ) {
-            return previous
-          }
-
-          const metadata: LiveMetadata = {
-            artist,
-            title,
-            playedAt: new Date(),
-            isMusic: true,
-          }
-
-          setTrackHistory((history) =>
-            [metadata, ...history].slice(0, 10),
-          )
-
-          updateMediaSessionMetadata(title, artist)
-
-          return metadata
-        })
-      } catch {
-        // Ignora mensagens de metadados inválidas.
-      }
-    }
-
-    return () => {
-      eventSource.close()
-      eventSourceRef.current = null
-    }
   }, [])
 
   const pathname =
