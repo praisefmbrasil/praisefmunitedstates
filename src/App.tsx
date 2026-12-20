@@ -47,7 +47,10 @@ import { SCHEDULES } from './constants'
 import { Program } from './types'
 
 const DEFAULT_COVER = '/icon-512.png'
-const STREAM_URL = 'https://stream.zeno.fm/vku09lx2rkntv'
+const STREAM_URLS = [
+  'https://server21.srvsh.com.br:8892/stream', // SejaHost: principal
+  'https://stream.zeno.fm/vku09lx2rkntv', // Zeno: reserva
+] as const
 const METADATA_URL =
   'https://api.zeno.fm/mounts/metadata/subscribe/vku09lx2rkntv'
 
@@ -641,9 +644,9 @@ const AppContent: React.FC = () => {
     document.documentElement.classList.add('dark')
   }, [])
 
-  // Player Zeno e reconexão automática.
+  // Player com SejaHost principal, Zeno de reserva e reconexão automática.
   useEffect(() => {
-    const audio = new Audio(STREAM_URL)
+    const audio = new Audio()
 
     audio.crossOrigin = 'anonymous'
     audio.preload = 'none'
@@ -652,6 +655,7 @@ const AppContent: React.FC = () => {
     )
 
     let disposed = false
+    let streamIndex = 0
     let attemptId = 0
     let attemptTimer: ReturnType<typeof setTimeout> | null = null
     let lastCheckedTime = audio.currentTime
@@ -696,7 +700,7 @@ const AppContent: React.FC = () => {
       retryCountRef.current += 1
       retryTimeoutRef.current = setTimeout(() => {
         retryTimeoutRef.current = null
-        reconnect()
+        reconnect(true)
       }, delay)
     }
 
@@ -733,9 +737,10 @@ const AppContent: React.FC = () => {
       }
     }
 
-    const reconnect = () => {
+    const reconnect = (useAlternate = false) => {
       if (!wantsPlayback() || reconnectingRef.current) return
 
+      if (useAlternate) streamIndex = (streamIndex + 1) % STREAM_URLS.length
       clearStallTimer()
       clearRetryTimer()
       reconnectingRef.current = true
@@ -748,7 +753,9 @@ const AppContent: React.FC = () => {
       }, 20000)
 
       try {
-        audio.src = `${STREAM_URL}?_=${Date.now()}`
+        const streamUrl = STREAM_URLS[streamIndex]
+        // Keep the provider's verified URL unchanged for SejaHost.
+        audio.src = streamIndex === 0 ? streamUrl : `${streamUrl}?_=${Date.now()}`
         audio.load()
         audio.play()
           .then(() => {
@@ -776,6 +783,7 @@ const AppContent: React.FC = () => {
       clearStallTimer()
       clearRetryTimer()
       retryCountRef.current = 0
+      streamIndex = 0
       reconnect()
     }
 
@@ -801,7 +809,7 @@ const AppContent: React.FC = () => {
       // Repeated waiting/stalled events must not postpone recovery.
       stallTimeoutRef.current = setTimeout(() => {
         stallTimeoutRef.current = null
-        if (wantsPlayback() && !reconnectingRef.current) reconnect()
+        if (wantsPlayback() && !reconnectingRef.current) reconnect(true)
       }, STALL_RECONNECT_DELAY)
     }
 
@@ -872,7 +880,7 @@ const AppContent: React.FC = () => {
 
       if (Date.now() - lastProgressAt >= 15000 &&
           retryTimeoutRef.current === null) {
-        reconnect()
+        reconnect(true)
       }
     }
 
@@ -884,7 +892,7 @@ const AppContent: React.FC = () => {
       if (!wantsPlayback() || reconnectingRef.current) return
       if (audio.paused || audio.ended || audio.error || audio.readyState < 3 ||
           retryTimeoutRef.current !== null) {
-        reconnect()
+        reconnect(true)
       } else {
         checkPlayback()
       }
@@ -956,7 +964,7 @@ const AppContent: React.FC = () => {
     })
   }
 
-  // Metadados da música ao vivo via Zeno.
+  // Metadados via Zeno durante a transmissão simultânea nos dois servidores.
   useEffect(() => {
     const eventSource = new EventSource(METADATA_URL, {
       withCredentials: false,
