@@ -10,10 +10,9 @@ const Footer: React.FC = () => {
           <div className="col-span-2">
             <Link className="flex items-center mb-6 text-left" to="/" aria-label="Praise FM USA home">
               <img
-                src="https://res.cloudinary.com/dtecypmsh/image/upload/v1769820657/logo_hochsa.webp"
-                alt="Praise FM USA Logo"
+                src="/praise-fm-2027.webp"
+                alt="Praise FM United States"
                 className="h-10 w-auto object-contain"
-                style={{ filter: 'invert(1) hue-rotate(180deg)' }}
               />
             </Link>
             <p className="text-slate-300 text-sm leading-relaxed max-w-sm font-normal">

@@ -49,9 +49,9 @@ const Navbar: React.FC<NavbarProps> = ({ activeTab, programColor }) => {
               aria-label="Go to Praise FM USA home"
             >
               <img
-                src="https://res.cloudinary.com/dtecypmsh/image/upload/v1769820657/logo_hochsa.webp"
-                alt="Praise FM USA Logo"
-                className="h-7 w-auto object-contain brightness-0 invert"
+                src="/praise-fm-2027.webp"
+                alt="Praise FM United States"
+                className="h-7 sm:h-8 w-auto object-contain"
               />
             </Link>
 
