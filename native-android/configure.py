@@ -81,9 +81,9 @@ ET.indent(tree, space="    ")
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
 gradle = app / "build.gradle"
 content = gradle.read_text()
-content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>7', content, count=1)
+content, n = re.subn(r'(?m)^(\s*versionCode\s+)\d+', r'\g<1>8', content, count=1)
 assert n == 1, "versionCode missing"
-content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.5"', content, count=1)
+content, n = re.subn(r'(?m)^(\s*versionName\s+)["\'][^"\']+["\']', r'\g<1>"1.0.6"', content, count=1)
 assert n == 1, "versionName missing"
 if "androidx.media3:media3-exoplayer:" not in content:
     content += """

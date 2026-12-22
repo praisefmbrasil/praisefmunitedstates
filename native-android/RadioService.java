@@ -13,14 +13,18 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
 @OptIn(markerClass = UnstableApi.class)
 public final class RadioService extends MediaSessionService {
     static final String STREAM = "https://server21.srvsh.com.br:8892/stream";
+    private static final long STALL_RECONNECT_MS = 10000L;
+    private static final long WATCHDOG_INTERVAL_MS = 2000L;
+    private static final int LOADING_CHECK_BYTES = 32 * 1024;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private MediaSession session;
@@ -36,24 +40,34 @@ public final class RadioService extends MediaSessionService {
         @Override public void run() {
             if (player != null && player.getPlayWhenReady()) {
                 if (player.getPlaybackState() == Player.STATE_BUFFERING &&
-                    bufferingSince != 0 && android.os.SystemClock.elapsedRealtime() - bufferingSince > 30000) {
+                    bufferingSince != 0 && android.os.SystemClock.elapsedRealtime() - bufferingSince > STALL_RECONNECT_MS) {
                     bufferingSince = android.os.SystemClock.elapsedRealtime();
                     handler.removeCallbacks(retry);
                     restartLiveStream();
                 }
             }
-            handler.postDelayed(this, 5000);
+            handler.postDelayed(this, WATCHDOG_INTERVAL_MS);
         }
     };
 
     @Override public void onCreate() {
         super.onCreate();
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-            .setUserAgent("PraiseFM-Android/1.0.4")
+            .setUserAgent("PraiseFM-Android/1.0.6")
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000);
+        // SHOUTcast is a progressive live stream, not an on-demand file.
+        // Use a short queue and recheck loading frequently instead of reading
+        // the default 1 MiB ahead before the next loading check.
+        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
+            .setBufferDurationsMs(5000, 10000, 1000, 2000)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build();
+        ProgressiveMediaSource.Factory sourceFactory = new ProgressiveMediaSource.Factory(http)
+            .setContinueLoadingCheckIntervalBytes(LOADING_CHECK_BYTES);
         player = new ExoPlayer.Builder(this)
-            .setMediaSourceFactory(new DefaultMediaSourceFactory(http))
+            .setLoadControl(loadControl)
+            .setMediaSourceFactory(sourceFactory)
             .build();
         player.setAudioAttributes(new AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -85,7 +99,7 @@ public final class RadioService extends MediaSessionService {
             new Intent(this, MainActivity.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         session = new MediaSession.Builder(this, player).setSessionActivity(activity).build();
-        handler.postDelayed(watchdog, 5000);
+        handler.postDelayed(watchdog, WATCHDOG_INTERVAL_MS);
         trackHistory = new TrackHistory(this);
     }
 
