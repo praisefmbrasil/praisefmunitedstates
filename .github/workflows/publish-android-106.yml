@@ -1,0 +1,23 @@
+name: Publish Praise FM Android 1.0.6
+on:
+  push:
+    branches: [android-native]
+    paths: ['.github/workflows/publish-android-106.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified station-signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases/492240506"
+          gh api "$endpoint" > "$RUNNER_TEMP/release.json"
+          jq -e '.draft == true and .tag_name == "android-v1.0.6" and .target_commitish == "4ee31e97bb324d5136a366d0d7838ce01c2e4344" and (.assets | any(.id == 919478964 and .name == "PraiseFM-Android-1.0.6.apk" and .size == 11845551 and .digest == "sha256:b8471154658bac5fc5af0f266bc3c6eaf51c2cf15190f7fc1bea426cfe75fb98"))' "$RUNNER_TEMP/release.json"
+          gh api --method PATCH "$endpoint" -F draft=false -F prerelease=false -f body="Praise FM USA Android 1.0.6 — official signed APK. Low-latency native streaming: smaller progressive buffer, more frequent loading checks and faster stall recovery. Retains the 2027 visual identity, SejaHost audio and metadata, background playback and lock-screen controls. Android only. Google Play Protect may request a security scan." > "$RUNNER_TEMP/published.json"
+          jq -e '.draft == false and .tag_name == "android-v1.0.6"' "$RUNNER_TEMP/published.json"
+          jq -r '.assets[] | select(.name == "PraiseFM-Android-1.0.6.apk") | .browser_download_url' "$RUNNER_TEMP/published.json"
