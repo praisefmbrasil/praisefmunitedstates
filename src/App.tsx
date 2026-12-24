@@ -1068,7 +1068,7 @@ const AppContent: React.FC = () => {
         if (disposed || pending || document.visibilityState === 'hidden') return
         pending = true
         try {
-          const { tracks } = await nativeRadio.history()
+          const { tracks, current } = await nativeRadio.history()
           if (disposed || !Array.isArray(tracks)) return
           const next = tracks.map(track => ({
             artist: track.artist,
@@ -1076,11 +1076,11 @@ const AppContent: React.FC = () => {
             playedAt: new Date(track.playedAt),
             isMusic: track.isMusic,
           }))
-          const key = JSON.stringify(tracks)
+          const key = JSON.stringify([tracks, current])
           if (key !== signature) {
             signature = key
             setTrackHistory(next)
-            setLiveMetadata(next[0] ?? null)
+            setLiveMetadata(current ? { ...current, playedAt: new Date(current.playedAt) } : null)
           }
         } catch (error) {
           console.warn('Native track history unavailable', error)

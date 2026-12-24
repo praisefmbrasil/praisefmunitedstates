@@ -88,6 +88,8 @@ public final class RadioPlugin extends Plugin {
         try {
             JSObject result = new JSObject();
             result.put("tracks", new com.getcapacitor.JSArray(TrackHistory.snapshot(getContext())));
+            String current = TrackHistory.current(getContext());
+            result.put("current", current.equals("null") ? org.json.JSONObject.NULL : new org.json.JSONObject(current));
             call.resolve(result);
         } catch (Exception e) {
             call.reject("Could not read track history", e);

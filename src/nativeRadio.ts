@@ -8,11 +8,13 @@ export interface RadioState {
   volume: number
 }
 
+type NativeTrack = { artist: string; title: string; playedAt: number; isMusic: boolean }
+
 interface RadioPlugin {
   play(): Promise<RadioState>
   pause(): Promise<RadioState>
   status(): Promise<RadioState>
-  history(): Promise<{ tracks: { artist: string; title: string; playedAt: number; isMusic: boolean }[] }>
+  history(): Promise<{ tracks: NativeTrack[]; current: NativeTrack | null }>
   setAudio(options: { volume: number; speed: number }): Promise<RadioState>
   addListener(event: 'state', listener: (state: RadioState) => void): Promise<PluginListenerHandle>
 }

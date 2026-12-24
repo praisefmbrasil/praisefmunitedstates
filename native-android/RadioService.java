@@ -18,11 +18,17 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @OptIn(markerClass = UnstableApi.class)
 public final class RadioService extends MediaSessionService {
     static final String STREAM = "https://server21.srvsh.com.br:8892/stream";
+    static final String BACKUP = "https://stream.zeno.fm/qalochfsdoftv";
     private static final long STALL_RECONNECT_MS = 10000L;
+    private static final long BACKUP_STALL_MS = 20000L;
+    private static final long FAILBACK_INTERVAL_MS = 20000L;
+    private static final long FAILBACK_MIN_MS = 30000L;
     private static final long WATCHDOG_INTERVAL_MS = 2000L;
     private static final int LOADING_CHECK_BYTES = 32 * 1024;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -30,21 +36,30 @@ public final class RadioService extends MediaSessionService {
     private MediaSession session;
     private TrackHistory trackHistory;
     private int retries;
+    private boolean backup;
+    private long backupSince;
+    private long lastProbe;
+    private int healthyProbes;
+    private boolean probing;
+    private int generation;
+    private boolean destroyed;
+    private final ExecutorService health = Executors.newSingleThreadExecutor();
     private long bufferingSince;
     private final Runnable retry = () -> {
         if (player != null && player.getPlayWhenReady()) {
-            restartLiveStream();
+            recoverStream();
         }
     };
     private final Runnable watchdog = new Runnable() {
         @Override public void run() {
             if (player != null && player.getPlayWhenReady()) {
                 if (player.getPlaybackState() == Player.STATE_BUFFERING &&
-                    bufferingSince != 0 && android.os.SystemClock.elapsedRealtime() - bufferingSince > STALL_RECONNECT_MS) {
+                    bufferingSince != 0 && android.os.SystemClock.elapsedRealtime() - bufferingSince > (backup ? BACKUP_STALL_MS : STALL_RECONNECT_MS)) {
                     bufferingSince = android.os.SystemClock.elapsedRealtime();
                     handler.removeCallbacks(retry);
-                    restartLiveStream();
+                    recoverStream();
                 }
+                if (backup) maybeProbePrimary();
             }
             handler.postDelayed(this, WATCHDOG_INTERVAL_MS);
         }
@@ -53,14 +68,14 @@ public final class RadioService extends MediaSessionService {
     @Override public void onCreate() {
         super.onCreate();
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-            .setUserAgent("PraiseFM-Android/1.0.6")
+            .setUserAgent("PraiseFM-Android/1.0.7")
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000);
         // SHOUTcast is a progressive live stream, not an on-demand file.
         // Use a short queue and recheck loading frequently instead of reading
         // the default 1 MiB ahead before the next loading check.
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(5000, 10000, 1000, 2000)
+            .setBufferDurationsMs(8000, 20000, 1500, 3500)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build();
         ProgressiveMediaSource.Factory sourceFactory = new ProgressiveMediaSource.Factory(http)
@@ -92,6 +107,8 @@ public final class RadioService extends MediaSessionService {
                 if (!play) {
                     handler.removeCallbacks(retry);
                     retries = 0;
+                    generation++;
+                    healthyProbes = 0;
                 }
             }
         });
@@ -106,6 +123,7 @@ public final class RadioService extends MediaSessionService {
     private static MediaItem stationItem(String uri) {
         return new MediaItem.Builder()
             .setUri(uri)
+            .setMediaId(uri.equals(BACKUP) ? "zeno" : "sejahost")
             .setMediaMetadata(new MediaMetadata.Builder()
                 .setTitle("Praise FM USA")
                 .setArtist("Live Christian Radio")
@@ -113,14 +131,50 @@ public final class RadioService extends MediaSessionService {
             .build();
     }
 
-    // An error, unexpected end or prolonged buffering reopens the station's
-    // only stream at the live edge; never switch to another server.
-    private void restartLiveStream() {
+    // An unavailable primary falls back to Zeno; backup failures retry Zeno.
+    private void recoverStream() {
         if (player == null || !player.getPlayWhenReady()) return;
+        openStream(true);
+    }
+
+    private void openStream(boolean useBackup) {
+        if (player == null || !player.getPlayWhenReady()) return;
+        handler.removeCallbacks(retry);
+        if (backup != useBackup) {
+            backup = useBackup;
+            generation++;
+            healthyProbes = 0;
+            retries = 0;
+            lastProbe = 0;
+            if (backup) backupSince = android.os.SystemClock.elapsedRealtime();
+            if (trackHistory != null) trackHistory.setBackup(backup);
+        }
+        bufferingSince = android.os.SystemClock.elapsedRealtime();
         player.stop();
-        player.setMediaItem(stationItem(STREAM), true);
+        player.setMediaItem(stationItem(backup ? BACKUP : STREAM), true);
         player.prepare();
         player.play();
+    }
+
+    // Probe only metadata, never open a second audio listener. Two consecutive
+    // healthy responses and a minimum dwell time prevent source oscillation.
+    private void maybeProbePrimary() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (probing || now - backupSince < FAILBACK_MIN_MS ||
+            lastProbe != 0 && now - lastProbe < FAILBACK_INTERVAL_MS) return;
+        probing = true;
+        lastProbe = now;
+        final int token = generation;
+        health.execute(() -> {
+            boolean online = TrackHistory.primaryOnline();
+            handler.post(() -> {
+                probing = false;
+                if (destroyed || player == null || !player.getPlayWhenReady() ||
+                    !backup || generation != token) return;
+                healthyProbes = online ? healthyProbes + 1 : 0;
+                if (healthyProbes >= 2) openStream(false);
+            });
+        });
     }
 
     private void scheduleRetry() {
@@ -133,6 +187,8 @@ public final class RadioService extends MediaSessionService {
     }
 
     @Override public void onDestroy() {
+        destroyed = true;
+        health.shutdownNow();
         if (trackHistory != null) trackHistory.close();
         trackHistory = null;
         handler.removeCallbacksAndMessages(null);
