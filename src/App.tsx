@@ -49,6 +49,12 @@ import { subscribeNowPlaying } from './nowPlaying'
 
 const DEFAULT_COVER = '/icon-512.png'
 const STREAM_URL = 'https://server21.srvsh.com.br:8892/stream'
+const BACKUP_STREAM_URL = 'https://stream.zeno.fm/qalochfsdoftv'
+const BACKUP_METADATA_URL = 'https://api.zeno.fm/mounts/metadata/subscribe/qalochfsdoftv'
+type StreamSource = 'primary' | 'backup'
+const PRIMARY_PROBE_DELAY = 45000
+const PRIMARY_PROBE_INTERVAL = 30000
+const CONNECTION_TIMEOUT = 15000
 
 const STALL_RECONNECT_DELAY = 8000
 const MAX_RETRY_DELAY = 30000
@@ -564,6 +570,8 @@ const LegacySermonRedirect = () => {
 
 const AppContent: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false)
+  const [streamSource, setStreamSource] = useState<StreamSource>('primary')
+  const streamSourceRef = useRef<StreamSource>('primary')
   const [liveMetadata, setLiveMetadata] =
     useState<LiveMetadata | null>(null)
   const [trackHistory, setTrackHistory] = useState<LiveMetadata[]>([])
@@ -639,7 +647,7 @@ const AppContent: React.FC = () => {
     document.documentElement.classList.add('dark')
   }, [])
 
-  // Player SejaHost com reconexão automática.
+  // Player: SejaHost principal, Zeno AutoDJ de reserva. Áudio sempre direto do provedor.
   useEffect(() => {
     const audio = new Audio()
 
@@ -654,6 +662,10 @@ const AppContent: React.FC = () => {
     let attemptTimer: ReturnType<typeof setTimeout> | null = null
     let lastCheckedTime = audio.currentTime
     let lastProgressAt = Date.now()
+    let primaryProbe: AbortController | null = null
+    let primaryProbeTimer: ReturnType<typeof setTimeout> | null = null
+    let nextPrimaryProbeAt = Infinity
+    let healthyPrimaryChecks = 0
 
     const wantsPlayback = () => !disposed && shouldBePlayingRef.current
 
@@ -684,6 +696,62 @@ const AppContent: React.FC = () => {
       lastProgressAt = Date.now()
     }
 
+    const alternateSource = (): StreamSource =>
+      streamSourceRef.current === 'primary' ? 'backup' : 'primary'
+
+    const cancelPrimaryProbe = () => {
+      primaryProbe?.abort()
+      primaryProbe = null
+      if (primaryProbeTimer !== null) clearTimeout(primaryProbeTimer)
+      primaryProbeTimer = null
+      healthyPrimaryChecks = 0
+      nextPrimaryProbeAt = Infinity
+    }
+
+    const selectSource = (source: StreamSource) => {
+      if (streamSourceRef.current === source) return
+      cancelPrimaryProbe()
+      streamSourceRef.current = source
+      setStreamSource(source)
+      setLiveMetadata(source === 'backup'
+        ? { artist: 'Praise FM USA', title: 'Backup stream', isMusic: false }
+        : null)
+      updateMediaSessionMetadata('Praise FM USA', source === 'backup' ? 'Backup stream' : 'Live')
+      if (source === 'backup') nextPrimaryProbeAt = Date.now() + PRIMARY_PROBE_DELAY
+    }
+
+    // While backup plays, check only the existing JSON metadata endpoint.
+    // Never open a second audio connection or proxy the stream through Vercel.
+    const probePrimary = async () => {
+      if (!wantsPlayback() || streamSourceRef.current !== 'backup' ||
+          reconnectingRef.current || primaryProbe || audio.paused ||
+          audio.readyState < 3 || Date.now() < nextPrimaryProbeAt) return
+      nextPrimaryProbeAt = Date.now() + PRIMARY_PROBE_INTERVAL
+      const controller = new AbortController()
+      primaryProbe = controller
+      primaryProbeTimer = setTimeout(() => controller.abort(), 9000)
+      try {
+        const response = await fetch('/api/now-playing', { signal: controller.signal, cache: 'no-cache' })
+        const data = response.ok ? await response.json() : null
+        if (primaryProbe !== controller || !wantsPlayback() ||
+            streamSourceRef.current !== 'backup') return
+        healthyPrimaryChecks = typeof data?.streamTitle === 'string' && data.streamTitle.trim()
+          ? healthyPrimaryChecks + 1 : 0
+        // Require two successful polls, spaced apart, before attempting failback.
+        if (healthyPrimaryChecks >= 2 && !reconnectingRef.current && !audio.paused) {
+          reconnect('primary')
+        }
+      } catch {
+        if (primaryProbe === controller) healthyPrimaryChecks = 0
+      } finally {
+        if (primaryProbe === controller) {
+          if (primaryProbeTimer !== null) clearTimeout(primaryProbeTimer)
+          primaryProbeTimer = null
+          primaryProbe = null
+        }
+      }
+    }
+
     const scheduleRetry = () => {
       if (!wantsPlayback() || retryTimeoutRef.current !== null) return
 
@@ -694,7 +762,7 @@ const AppContent: React.FC = () => {
       retryCountRef.current += 1
       retryTimeoutRef.current = setTimeout(() => {
         retryTimeoutRef.current = null
-        reconnect()
+        reconnect(alternateSource())
       }, delay)
     }
 
@@ -731,22 +799,26 @@ const AppContent: React.FC = () => {
       }
     }
 
-    const reconnect = () => {
+    const reconnect = (source: StreamSource = streamSourceRef.current) => {
       if (!wantsPlayback() || reconnectingRef.current) return
 
       clearStallTimer()
       clearRetryTimer()
       reconnectingRef.current = true
+      selectSource(source)
       const id = ++attemptId
       resetProgress()
 
       // Bound each attempt, even if audio.play() never settles.
       attemptTimer = setTimeout(() => {
         failAttempt(id)
-      }, 20000)
+      }, CONNECTION_TIMEOUT)
 
       try {
-        audio.src = STREAM_URL
+        // Plain HTML audio playback does not require a CORS response from Zeno.
+        if (source === 'primary') audio.crossOrigin = 'anonymous'
+        else audio.removeAttribute('crossorigin')
+        audio.src = source === 'primary' ? STREAM_URL : BACKUP_STREAM_URL
         audio.load()
         audio.play()
           .then(() => {
@@ -774,7 +846,7 @@ const AppContent: React.FC = () => {
       clearStallTimer()
       clearRetryTimer()
       retryCountRef.current = 0
-      reconnect()
+      reconnect('primary')
     }
 
     const stopPlayback = () => {
@@ -787,6 +859,8 @@ const AppContent: React.FC = () => {
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
+      cancelPrimaryProbe()
+      selectSource('primary')
       setIsPlaying(false)
 
       if ('mediaSession' in navigator) {
@@ -801,7 +875,7 @@ const AppContent: React.FC = () => {
       // Repeated waiting/stalled events must not postpone recovery.
       stallTimeoutRef.current = setTimeout(() => {
         stallTimeoutRef.current = null
-        if (wantsPlayback() && !reconnectingRef.current) reconnect()
+        if (wantsPlayback() && !reconnectingRef.current) reconnect(alternateSource())
       }, STALL_RECONNECT_DELAY)
     }
 
@@ -867,12 +941,15 @@ const AppContent: React.FC = () => {
       if (audio.currentTime !== lastCheckedTime) {
         resetProgress()
         clearStallTimer()
+        void probePrimary()
         return
       }
 
       if (Date.now() - lastProgressAt >= 15000 &&
           retryTimeoutRef.current === null) {
-        reconnect()
+        reconnect(alternateSource())
+      } else {
+        void probePrimary()
       }
     }
 
@@ -908,6 +985,7 @@ const AppContent: React.FC = () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('online', handleOnline)
       window.clearInterval(heartbeat)
+      cancelPrimaryProbe()
       clearAttempt()
       clearStallTimer()
       clearRetryTimer()
@@ -956,9 +1034,10 @@ const AppContent: React.FC = () => {
     })
   }
 
-  // Metadados da SejaHost (sem abrir conexão de áudio).
+  // Metadata follows the selected source, without opening an audio connection.
   useEffect(() => {
-    return subscribeNowPlaying((streamTitle) => {
+    const onTitle = (streamTitle: string) => {
+      if (streamSourceRef.current !== streamSource) return
       if (!streamTitle.includes(' - ')) return
       const [artistRaw, ...titleParts] = streamTitle.split(' - ')
       const artist = artistRaw.trim()
@@ -976,8 +1055,21 @@ const AppContent: React.FC = () => {
           ? history : [metadata, ...history].slice(0, 10),
       )
       updateMediaSessionMetadata(title, artist)
-    })
-  }, [])
+    }
+
+    if (streamSource === 'primary') return subscribeNowPlaying(onTitle)
+    if (typeof EventSource === 'undefined') return
+    const events = new EventSource(BACKUP_METADATA_URL)
+    events.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data)
+        if (typeof data.streamTitle === 'string') onTitle(data.streamTitle)
+      } catch {
+        // Keep the backup label if metadata is unavailable.
+      }
+    }
+    return () => events.close()
+  }, [streamSource])
 
   const pathname =
     location.pathname.replace(/\/+$/, '') || '/'
