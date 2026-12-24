@@ -13,10 +13,13 @@ export default async function handler(req: any, res: any) {
     })
     if (!response.ok) throw new Error('Streaming metadata unavailable')
     const data = await response.json() as { songtitle?: unknown; streamstatus?: unknown }
-    const streamTitle = Number(data.streamstatus) === 1 && typeof data.songtitle === 'string'
+    const status = data.streamstatus
+    const streamOnline = status === 1 || status === '1' ? true
+      : status === 0 || status === '0' ? false : null
+    const streamTitle = streamOnline === true && typeof data.songtitle === 'string'
       ? data.songtitle.trim().slice(0, 512) : ''
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=20')
-    return res.status(200).json({ streamTitle })
+    return res.status(200).json({ streamTitle, streamOnline })
   } catch {
     res.setHeader('Cache-Control', 'no-store')
     return res.status(502).json({ error: 'Streaming metadata unavailable' })
