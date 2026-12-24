@@ -52,11 +52,13 @@ const STREAM_URL = 'https://server21.srvsh.com.br:8892/stream'
 const BACKUP_STREAM_URL = 'https://stream.zeno.fm/qalochfsdoftv'
 const BACKUP_METADATA_URL = 'https://api.zeno.fm/mounts/metadata/subscribe/qalochfsdoftv'
 type StreamSource = 'primary' | 'backup'
-const PRIMARY_PROBE_DELAY = 45000
+const PRIMARY_PROBE_DELAY = 60000
 const PRIMARY_PROBE_INTERVAL = 30000
 const CONNECTION_TIMEOUT = 15000
 
 const STALL_RECONNECT_DELAY = 8000
+const BACKUP_STALL_RECONNECT_DELAY = 20000
+const BACKUP_PROGRESS_TIMEOUT = 25000
 const MAX_RETRY_DELAY = 30000
 
 const BLOCKED_METADATA_KEYWORDS = [
@@ -572,6 +574,7 @@ const AppContent: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false)
   const [streamSource, setStreamSource] = useState<StreamSource>('primary')
   const streamSourceRef = useRef<StreamSource>('primary')
+  const primaryStatusRef = useRef<{ online: boolean | null; checkedAt: number }>({ online: null, checkedAt: 0 })
   const [liveMetadata, setLiveMetadata] =
     useState<LiveMetadata | null>(null)
   const [trackHistory, setTrackHistory] = useState<LiveMetadata[]>([])
@@ -666,6 +669,7 @@ const AppContent: React.FC = () => {
     let primaryProbeTimer: ReturnType<typeof setTimeout> | null = null
     let nextPrimaryProbeAt = Infinity
     let healthyPrimaryChecks = 0
+    let resumeSource: StreamSource | null = null
 
     const wantsPlayback = () => !disposed && shouldBePlayingRef.current
 
@@ -696,8 +700,17 @@ const AppContent: React.FC = () => {
       lastProgressAt = Date.now()
     }
 
-    const alternateSource = (): StreamSource =>
-      streamSourceRef.current === 'primary' ? 'backup' : 'primary'
+    // Once on Zeno, a temporary buffer stall must not send listeners back
+    // to the known-offline primary. Only health checks may authorize failback.
+    const recoverySource = (): StreamSource =>
+      streamSourceRef.current === 'primary' ? 'backup' :
+        healthyPrimaryChecks >= 2 ? 'primary' : 'backup'
+
+    const recordPrimaryStatus = (online: unknown) => {
+      if (typeof online === 'boolean') {
+        primaryStatusRef.current = { online, checkedAt: Date.now() }
+      }
+    }
 
     const cancelPrimaryProbe = () => {
       primaryProbe?.abort()
@@ -724,8 +737,7 @@ const AppContent: React.FC = () => {
     // Never open a second audio connection or proxy the stream through Vercel.
     const probePrimary = async () => {
       if (!wantsPlayback() || streamSourceRef.current !== 'backup' ||
-          reconnectingRef.current || primaryProbe || audio.paused ||
-          audio.readyState < 3 || Date.now() < nextPrimaryProbeAt) return
+          primaryProbe || Date.now() < nextPrimaryProbeAt) return
       nextPrimaryProbeAt = Date.now() + PRIMARY_PROBE_INTERVAL
       const controller = new AbortController()
       primaryProbe = controller
@@ -735,10 +747,10 @@ const AppContent: React.FC = () => {
         const data = response.ok ? await response.json() : null
         if (primaryProbe !== controller || !wantsPlayback() ||
             streamSourceRef.current !== 'backup') return
-        healthyPrimaryChecks = typeof data?.streamTitle === 'string' && data.streamTitle.trim()
-          ? healthyPrimaryChecks + 1 : 0
+        recordPrimaryStatus(data?.streamOnline)
+        healthyPrimaryChecks = data?.streamOnline === true ? healthyPrimaryChecks + 1 : 0
         // Require two successful polls, spaced apart, before attempting failback.
-        if (healthyPrimaryChecks >= 2 && !reconnectingRef.current && !audio.paused) {
+        if (healthyPrimaryChecks >= 2 && !reconnectingRef.current) {
           reconnect('primary')
         }
       } catch {
@@ -762,7 +774,7 @@ const AppContent: React.FC = () => {
       retryCountRef.current += 1
       retryTimeoutRef.current = setTimeout(() => {
         retryTimeoutRef.current = null
-        reconnect(alternateSource())
+        reconnect(recoverySource())
       }, delay)
     }
 
@@ -773,8 +785,11 @@ const AppContent: React.FC = () => {
       clearAttempt()
       clearStallTimer()
       if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
-        // A browser policy may require a fresh user gesture.
+        // Keep the chosen source for the next explicit Play gesture, rather
+        // than trapping mobile browsers in a retry of the offline primary.
+        const blockedSource = streamSourceRef.current
         stopPlayback()
+        resumeSource = blockedSource
         return
       }
       scheduleRetry()
@@ -846,11 +861,17 @@ const AppContent: React.FC = () => {
       clearStallTimer()
       clearRetryTimer()
       retryCountRef.current = 0
-      reconnect('primary')
+      const status = primaryStatusRef.current
+      const primaryKnownOffline = status.online === false &&
+        Date.now() - status.checkedAt < 90000
+      const source = resumeSource ?? (primaryKnownOffline ? 'backup' : 'primary')
+      resumeSource = null
+      reconnect(source)
     }
 
     const stopPlayback = () => {
       shouldBePlayingRef.current = false
+      resumeSource = null
       attemptId += 1
       clearAttempt()
       clearStallTimer()
@@ -875,8 +896,8 @@ const AppContent: React.FC = () => {
       // Repeated waiting/stalled events must not postpone recovery.
       stallTimeoutRef.current = setTimeout(() => {
         stallTimeoutRef.current = null
-        if (wantsPlayback() && !reconnectingRef.current) reconnect(alternateSource())
-      }, STALL_RECONNECT_DELAY)
+        if (wantsPlayback() && !reconnectingRef.current) reconnect(recoverySource())
+      }, streamSourceRef.current === 'backup' ? BACKUP_STALL_RECONNECT_DELAY : STALL_RECONNECT_DELAY)
     }
 
     const handlePause = () => {
@@ -932,7 +953,9 @@ const AppContent: React.FC = () => {
     }
 
     const checkPlayback = () => {
-      if (!wantsPlayback() || reconnectingRef.current) return
+      if (!wantsPlayback()) return
+      void probePrimary()
+      if (reconnectingRef.current) return
       if (audio.paused || audio.ended || audio.error) {
         scheduleRetry()
         return
@@ -941,15 +964,13 @@ const AppContent: React.FC = () => {
       if (audio.currentTime !== lastCheckedTime) {
         resetProgress()
         clearStallTimer()
-        void probePrimary()
         return
       }
 
-      if (Date.now() - lastProgressAt >= 15000 &&
+      const progressTimeout = streamSourceRef.current === 'backup' ? BACKUP_PROGRESS_TIMEOUT : 15000
+      if (Date.now() - lastProgressAt >= progressTimeout &&
           retryTimeoutRef.current === null) {
-        reconnect(alternateSource())
-      } else {
-        void probePrimary()
+        reconnect(recoverySource())
       }
     }
 
@@ -1057,7 +1078,12 @@ const AppContent: React.FC = () => {
       updateMediaSessionMetadata(title, artist)
     }
 
-    if (streamSource === 'primary') return subscribeNowPlaying(onTitle)
+    if (streamSource === 'primary') return subscribeNowPlaying(onTitle, (online) => {
+      if (streamSourceRef.current === 'primary') {
+        primaryStatusRef.current = { online, checkedAt: Date.now() }
+        if (online === false) setLiveMetadata(null)
+      }
+    })
     if (typeof EventSource === 'undefined') return
     const events = new EventSource(BACKUP_METADATA_URL)
     events.onmessage = (event) => {
