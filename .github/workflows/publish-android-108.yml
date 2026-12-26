@@ -1,0 +1,27 @@
+name: Publish Praise FM Android 1.0.8
+on:
+  push:
+    branches: [android-native]
+    paths: ['.github/workflows/publish-android-108.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish station-approved signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY/releases"
+          tag=android-v1.0.8
+          file=PraiseFM-Android-1.0.8.apk
+          digest=04d365fcee79fd35b403e9d84c9bbf89bd3457e721a25377e34fe2aa350b9f4a
+          id=$(gh api "$repo?per_page=100" | jq -er --arg tag "$tag" --arg file "$file" --arg hash "sha256:$digest" '[.[] | select(.tag_name==$tag and .draft and .target_commitish=="8773b11388787fb8b7c2cfa1391ded9b2d1fd6fe" and (.assets | any(.name==$file and .size==11849647 and .digest==$hash)))] | select(length==1) | .[0].id')
+          gh api --method PATCH "$repo/$id" -F draft=false -F prerelease=false -f body="Praise FM USA Android 1.0.8 — updated weekend schedule and artwork for Introducing Dance, Praise FM Rock Mix and Praise FM Black Soul Mix." > published.json
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file"
+          jq -e --arg url "$url" '.draft==false and (.assets | any(.browser_download_url==$url))' published.json
+          curl -fsSL --retry 5 --retry-all-errors "$url" -o "$file"
+          echo "$digest  $file" | sha256sum -c -
