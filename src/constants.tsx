@@ -24,7 +24,8 @@ const IMAGES = {
   CHILL_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1785297426/chill-mix_btpsnv.webp',
   CLUB_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1785297861/club-mix_ritmbx.webp',
   BLACK_SOUL: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1786538567/praisefmblacksoul_hvo3ah.webp',
-  INSOMNIA_CLUB_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/insomnia-club-mix_vy81u6.webp',
+  INTRODUCING_DANCE: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1798173954/introducing_dance_xifg5d.webp',
+  BLACK_SOUL_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1798173954/black_soul_mix_kgkyl0.webp',
   COUNTRY: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176495/praise-fm-country_wi9hll.webp',
   ROCK_MIX: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/praise-fm-rock-mix_fstjt3.webp',
   NON_STOP: 'https://res.cloudinary.com/dtecypmsh/image/upload/v1791176390/non-stop_frjo6q.webp',
@@ -159,13 +160,31 @@ const weekday: Program[] = [
 // Grade específica de Sábado (Saturday)
 const saturday: Program[] = [
   {
-    id: 'saturday-insomnia-club-mix',
-    title: 'Insomnia Club Mix',
-    host: 'Praise FM',
+    id: 'saturday-introducing-dance',
+    title: 'Introducing Dance',
+    host: 'Liam Sanders',
     startTime: '00:00',
+    endTime: '02:00',
+    description: 'Liam Sanders introduces new artists and fresh tracks from the Christian dance scene.',
+    image: IMAGES.INTRODUCING_DANCE
+  },
+  {
+    id: 'saturday-overnight-rock-mix',
+    title: 'Praise FM Rock Mix',
+    host: 'Praise FM',
+    startTime: '02:00',
+    endTime: '04:00',
+    description: 'Two hours of Christian rock, from alternative tracks to heavy riffs.',
+    image: IMAGES.ROCK_MIX
+  },
+  {
+    id: 'saturday-black-soul-mix',
+    title: 'Praise FM Black Soul Mix',
+    host: 'Praise FM',
+    startTime: '04:00',
     endTime: '06:00',
-    description: 'An overnight mix of uplifting sounds.',
-    image: IMAGES.INSOMNIA_CLUB_MIX
+    description: 'A late-night blend of contemporary gospel, soul and R&B.',
+    image: IMAGES.BLACK_SOUL_MIX
   },
   {
     id: 'saturday-praise-fm-workout',
@@ -275,13 +294,31 @@ const saturday: Program[] = [
 
 const sunday: Program[] = [
   {
-    id: 'sunday-insomnia-club-mix',
-    title: 'Insomnia Club Mix',
-    host: 'Praise FM',
+    id: 'sunday-introducing-dance',
+    title: 'Introducing Dance',
+    host: 'Liam Sanders',
     startTime: '00:00',
+    endTime: '02:00',
+    description: 'Liam Sanders introduces new artists and fresh tracks from the Christian dance scene.',
+    image: IMAGES.INTRODUCING_DANCE
+  },
+  {
+    id: 'sunday-overnight-rock-mix',
+    title: 'Praise FM Rock Mix',
+    host: 'Praise FM',
+    startTime: '02:00',
+    endTime: '04:00',
+    description: 'Two hours of Christian rock, from alternative tracks to heavy riffs.',
+    image: IMAGES.ROCK_MIX
+  },
+  {
+    id: 'sunday-black-soul-mix',
+    title: 'Praise FM Black Soul Mix',
+    host: 'Praise FM',
+    startTime: '04:00',
     endTime: '06:00',
-    description: 'Overnight Christian music in the mix.',
-    image: IMAGES.INSOMNIA_CLUB_MIX
+    description: 'A late-night blend of contemporary gospel, soul and R&B.',
+    image: IMAGES.BLACK_SOUL_MIX
   },
   {
     id: 'sunday-praise-fm-workout',

@@ -68,7 +68,7 @@ public final class RadioService extends MediaSessionService {
     @Override public void onCreate() {
         super.onCreate();
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-            .setUserAgent("PraiseFM-Android/1.0.7")
+            .setUserAgent("PraiseFM-Android/1.0.8")
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000);
         // SHOUTcast is a progressive live stream, not an on-demand file.
