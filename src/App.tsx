@@ -425,14 +425,14 @@ const HomeBBC = ({
                 Take Praise FM with you
               </p>
               <a
-                href="https://github.com/praisefmbrasil/praisefmunitedstates/releases/download/android-v1.0.7/PraiseFM-Android-1.0.7.apk"
+                href="https://github.com/praisefmbrasil/praisefmunitedstates/releases/download/android-v1.0.8/PraiseFM-Android-1.0.8.apk"
                 aria-label="Download Praise FM USA for Android (APK)"
                 className="inline-flex items-center gap-3 rounded-xl border border-emerald-400/60 bg-slate-900/80 px-4 py-3 text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-emerald-400" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 6v8m-3-3 3 3 3-3M10 18h4"/></svg>
                 <span className="flex flex-col items-start">
                   <span className="text-base font-bold">Download Android App</span>
-                  <span className="text-xs text-slate-300">Free · Android APK · v1.0.7</span>
+                  <span className="text-xs text-slate-300">Free · Android APK · v1.0.8</span>
                 </span>
               </a>
               <p className="max-w-xs text-center text-xs text-slate-300 md:text-left">
